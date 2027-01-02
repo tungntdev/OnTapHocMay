@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trắc nghiệm Học máy nâng cao</title>
+<meta name="claude:search" content="Trang luyện trắc nghiệm môn Học máy nâng cao theo 20 nhóm P1–P20: đề thi thử 20 câu, luyện từng nhóm có lời giải, ôn lại câu sai. Câu bài tập tự sinh số mới mỗi lần. Giao diện bảng ô vuông màu xanh và đỏ trên nền trắng. Tên khác: quiz machine learning, đề thi thử, ngân hàng câu hỏi.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceff4);--mute:light-dark(#555c69,#a3abb8);--line:light-dark(#cfd4dc,#343b47);--pan:light-dark(#eef3f8,#1a212b);--blue:light-dark(#0b4f8a,#7cb8ee);--red:light-dark(#c1121f,#ff8087);--onb:light-dark(#fff,#0b1a29);--bt:light-dark(#dbe8f4,#17324b);--rt:light-dark(#fbe3e4,#43191d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Literata,Georgia,serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:clamp(20px,4vw,44px) max(16px,4vw) 64px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.08;margin:0 0 10px;font-weight:700;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:36px 0 12px}
+p{margin:0 0 14px;max-width:68ch}.mute{color:var(--mute);font-size:15px}
+button,select{font:600 16px/1.3 Literata,Georgia,serif;min-height:46px;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 16px;cursor:pointer}
+button:hover{border-color:var(--blue)}button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.main{background:var(--blue);border-color:var(--blue);color:var(--onb)}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+
+<style>
+#board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:22px 0}
+#board button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:112px;padding:10px 12px;background:var(--pan);border-color:transparent}
+#board button:hover{border-color:var(--blue)}#board b{font-size:24px;line-height:1.1}#board span{font-weight:400;font-size:14px;line-height:1.25}
+#board small{margin-top:auto;font-size:13px;font-weight:600}
+#board .lo{background:var(--rt)}#board .mid{background:var(--bt)}#board .hi{background:var(--blue);color:var(--onb)}
+@media(max-width:760px){#board{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){#board{grid-template-columns:repeat(2,minmax(0,1fr))}#board button{min-height:88px}}
+</style>
+<section id="home">
+  <h1>Trắc nghiệm Học máy nâng cao</h1>
+  <p>Đề thử lấy mỗi nhóm P1–P20 một câu, đúng cấu trúc đề thi. Bấm một ô để luyện riêng nhóm đó, có lời giải ngay sau mỗi câu.</p>
+  <div class="row"><button class="main" id="bExam">Làm đề thử 20 câu</button>
+    <label class="mute" for="limit">Thời gian</label><select id="limit"><option value="0">Không giới hạn</option><option value="30">30 phút</option><option value="45">45 phút</option><option value="60">60 phút</option></select>
+    <button id="bWrong">Ôn câu sai</button><button id="bWeak">Luyện nhóm yếu</button><button id="bResume" hidden>Tiếp tục bài đang làm</button></div>
+  <div id="board" aria-label="Các nhóm câu hỏi"></div>
+  <p class="mute">Số trong mỗi ô là số câu đúng trong 10 câu gần nhất. Xanh đậm: từ 80% trở lên. Đỏ nhạt: dưới 50%. Kết quả chỉ lưu trên trình duyệt này.</p>
+  <p class="mute">Câu hỏi được soạn theo nội dung 20 nhóm trong phụ lục, không phải ngân hàng đề chính thức. Nhóm P11–P17 tự đổi số mỗi lần làm.</p>
+  <div class="row"><button id="bReset">Xóa kết quả đã lưu</button></div>
+</section>
+
+<style>
+#nums{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0 22px}#nums button{min-width:44px;min-height:44px;padding:4px;font-size:15px}
+#nums .on{outline:2.5px solid var(--ink);outline-offset:1px}#nums .did{background:var(--bt)}#nums .ok{background:var(--blue);color:var(--onb)}#nums .no{background:var(--red);color:var(--bg)}
+#q{font-size:20px;line-height:1.5;white-space:pre-line;margin:6px 0 18px;max-width:64ch;overflow-wrap:anywhere}
+.opts{display:grid;gap:8px;max-width:760px}.opts button{display:flex;gap:12px;text-align:left;font-weight:400;font-size:17px;padding:12px 14px;min-height:52px;align-items:baseline}
+.opts button:disabled{opacity:1}.opts b{flex:none}.opts em{margin-left:auto;font-style:normal;font-weight:700;font-size:15px;flex:none}
+.opts .sel{border-color:var(--blue);background:var(--bt)}.opts .ok{border-color:var(--blue);background:var(--bt)}.opts .no{border-color:var(--red);background:var(--rt)}
+.ex{background:var(--pan);border-radius:6px;padding:14px 16px;margin:14px 0;max-width:760px;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}.top strong{font-size:18px}#clock{font-variant-numeric:tabular-nums;font-weight:600}
+</style>
+<section id="run" hidden>
+  <div class="top"><strong id="where"></strong><span id="clock"></span></div>
+  <div id="nums"></div><div class="mute" id="grp"></div>
+  <div id="q"></div><div class="opts" id="opts"></div><div id="ex" aria-live="polite"></div>
+  <div class="row" style="margin-top:20px"><button id="bPrev">Câu trước</button><button class="main" id="bNext">Câu sau</button><button id="bSubmit">Nộp bài</button><button id="bQuit">Về trang đầu</button></div>
+  <p class="mute" style="margin-top:14px">Phím tắt: 1–4 hoặc A–D để chọn, mũi tên trái và phải để chuyển câu.</p>
+</section>
+
+<style>
+#score{font-size:clamp(56px,12vw,104px);line-height:1;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+#rev{margin-top:16px}#rev article{border-top:1.5px solid var(--line);padding:18px 0}#rev .qq{white-space:pre-line;font-size:18px;margin:4px 0 8px;overflow-wrap:anywhere;max-width:68ch}#rev p{margin:0 0 4px}.g{color:var(--blue);font-weight:600}.r{color:var(--red);font-weight:600}
+</style>
+<section id="done" hidden>
+  <h1 id="dTitle"></h1><div id="score"></div><p id="dSum" style="margin-top:10px"></p>
+  <div class="row"><button class="main" id="bAgain">Làm lượt mới</button><button id="bFix">Luyện các nhóm vừa sai</button><button id="bHome">Về trang đầu</button></div>
+  <h2>Xem lại bài làm</h2><div class="row"><button id="bOnly" aria-pressed="true">Chỉ hiện câu sai</button></div><div id="rev"></div>
+</section>
+</main>
+<script>
+// Ngân hàng câu hỏi. Câu lý thuyết: [câu hỏi, [đáp án đúng, sai, sai, sai], giải thích]
+const GROUPS = {
+  P1: 'Kiến thức chung, xây dựng hệ thống', P2: 'Đánh giá và độ đo', P3: 'Phương pháp tối ưu',
+  P4: 'Hồi quy tuyến tính, logistic', P5: 'Naive Bayes', P6: 'kNN', P7: 'Cây quyết định',
+  P8: 'Mạng nơ-ron', P9: 'SVM', P10: 'Phân cụm', P11: 'Bài tập hồi quy tuyến tính',
+  P12: 'Bài tập naive Bayes', P13: 'Bài tập kNN', P14: 'Bài tập cây quyết định', P15: 'Bài tập SVM',
+  P16: 'Bài tập mạng nơ-ron', P17: 'Bài tập phân cụm', P18: 'Học kết hợp', P19: 'Học tăng cường',
+  P20: 'Tổng hợp nâng cao'
+};
+
+const THEORY = {
+  P1: [
+    ['Dự đoán giá nhà (đồng) từ diện tích và vị trí, với dữ liệu đã có giá bán, là bài toán gì?', ['Hồi quy', 'Phân lớp', 'Phân cụm', 'Học tăng cường'], 'Có nhãn và nhãn là số thực nên là hồi quy. Nếu nhãn là loại (rẻ, đắt) thì mới là phân lớp.'],
+    ['Lỗi trên tập train rất thấp nhưng lỗi trên tập test cao. Mô hình đang gặp vấn đề gì?', ['Quá khớp, variance cao', 'Chưa khớp, bias cao', 'Quá khớp, bias cao', 'Chưa khớp, variance cao'], 'Khoảng cách lớn giữa lỗi train và lỗi test là dấu hiệu quá khớp, tức variance cao.'],
+    ['Cách nào KHÔNG giúp giảm quá khớp?', ['Tăng số tham số của mô hình', 'Thu thập thêm dữ liệu train', 'Tăng hệ số điều chuẩn λ', 'Dừng huấn luyện sớm'], 'Thêm tham số làm mô hình phức tạp hơn, dễ quá khớp hơn. Ba cách còn lại đều kìm độ phức tạp.'],
+    ['Việc nào gây rò rỉ dữ liệu (data leakage)?', ['Chuẩn hóa z-score trên toàn bộ dữ liệu rồi mới chia train/test', 'Tính μ, σ trên tập train rồi áp dụng cho cả tập train lẫn tập test', 'Chọn siêu tham số bằng tập validation', 'Chỉ đánh giá một lần trên tập test'], 'μ và σ tính trên toàn bộ dữ liệu đã chứa thông tin của tập test.'],
+    ['Đại lượng nào là siêu tham số chứ không phải tham số được học?', ['Số láng giềng k trong kNN', 'Trọng số w trong hồi quy', 'Độ lệch b của nơ-ron', 'Xác suất P(x | c) trong naive Bayes'], 'k được chọn trước khi học. w, b và P(x | c) được ước lượng từ dữ liệu.'],
+    ['Tập validation dùng để làm gì?', ['Chọn mô hình và siêu tham số', 'Cập nhật trọng số bằng gradient', 'Báo cáo hiệu năng cuối cùng', 'Bù thêm mẫu cho lớp thiểu số'], 'Train để học tham số, validation để chọn mô hình và siêu tham số, test để báo cáo cuối cùng.'],
+    ['Khi độ phức tạp của mô hình tăng dần thì nhìn chung:', ['Bias giảm, variance tăng', 'Bias tăng, variance giảm', 'Cả bias và variance đều giảm', 'Cả bias và variance đều tăng'], 'Mô hình linh hoạt khớp dữ liệu tốt hơn (bias giảm) nhưng nhạy với mẫu train hơn (variance tăng).'],
+    ['Thuộc tính "nhóm máu" có 4 giá trị A, B, AB, O. Cách mã hóa phù hợp cho hồi quy logistic là:', ['One-hot encoding', 'Đánh số 1, 2, 3, 4', 'Chuẩn hóa min-max', 'Chuẩn hóa z-score'], 'Nhóm máu không có thứ tự. Đánh số sẽ áp đặt một thứ tự không tồn tại.'],
+    ['Có 1.000 ảnh đã gán nhãn và 100.000 ảnh chưa gán nhãn, muốn tận dụng cả hai. Đó là:', ['Học bán giám sát', 'Học có giám sát', 'Học không giám sát', 'Học tăng cường'], 'Học bán giám sát kết hợp ít dữ liệu có nhãn với nhiều dữ liệu không nhãn.']
+  ],
+  P2: [
+    ['Sàng lọc bệnh nguy hiểm, bỏ sót ca bệnh là tai hại nhất. Nên ưu tiên độ đo nào?', ['Recall', 'Precision', 'Specificity', 'Accuracy'], 'Bỏ sót chính là FN, và Recall = TP/(TP + FN) giảm khi FN tăng.'],
+    ['Dữ liệu có 99% âm tính. Mô hình luôn đoán âm tính sẽ có:', ['Accuracy 99%, Recall 0%', 'Accuracy 1%, Recall 99%', 'Accuracy 99%, Recall 99%', 'Accuracy 50%, Recall 0%'], 'Mô hình đúng 99% mẫu nhưng không tìm ra ca dương nào nên TP = 0, Recall = 0.'],
+    ['F1-score là gì?', ['Trung bình điều hòa của Precision và Recall', 'Trung bình cộng của Precision và Recall', 'Trung bình nhân của Precision và Recall', 'Tích của Precision và Recall'], 'F1 = 2PR/(P + R). Trung bình điều hòa kéo mạnh về phía giá trị nhỏ.'],
+    ['Đường cong ROC biểu diễn quan hệ giữa hai đại lượng nào?', ['TPR và FPR', 'Precision và Recall', 'Accuracy và ngưỡng', 'TPR và TNR'], 'ROC vẽ TPR (trục tung) theo FPR (trục hoành) khi thay đổi ngưỡng.'],
+    ['Trong 10-fold cross-validation, mỗi mẫu được dùng làm test bao nhiêu lần?', ['1 lần', '9 lần', '10 lần', 'Tùy lần chia ngẫu nhiên'], 'Mỗi mẫu nằm trong đúng một phần, nên làm test 1 lần và làm train 9 lần.'],
+    ['Khi nào nên dùng stratified k-fold?', ['Khi các lớp mất cân bằng', 'Khi dữ liệu rất lớn', 'Khi nhãn là số thực', 'Khi dữ liệu theo thời gian'], 'Stratified giữ nguyên tỉ lệ lớp trong từng phần, tránh phần thiếu hẳn lớp hiếm.'],
+    ['So với RMSE, MAE có đặc điểm nào?', ['Ít nhạy với ngoại lai hơn', 'Phạt lỗi lớn nặng hơn', 'Không cùng đơn vị với y', 'Luôn lớn hơn RMSE'], 'RMSE bình phương sai số nên lỗi lớn bị phạt nặng. MAE luôn nhỏ hơn hoặc bằng RMSE.'],
+    ['Nâng ngưỡng phân lớp từ 0,5 lên 0,9 thì Recall sẽ:', ['Giảm hoặc giữ nguyên', 'Tăng hoặc giữ nguyên', 'Luôn bằng Precision', 'Luôn bằng 0'], 'Ngưỡng cao hơn thì ít mẫu được báo dương hơn, TP không thể tăng nên Recall không tăng.']
+  ],
+  P3: [
+    ['Trong gradient descent, tham số được cập nhật theo hướng nào?', ['Ngược hướng gradient', 'Cùng hướng gradient', 'Vuông góc với gradient', 'Hướng ngẫu nhiên'], 'Gradient chỉ hướng tăng nhanh nhất nên muốn giảm loss phải đi ngược lại.'],
+    ['Loss dao động rồi tăng dần tới vô cùng. Nguyên nhân hợp lý nhất là:', ['Tốc độ học quá lớn', 'Tốc độ học quá nhỏ', 'Batch size quá lớn', 'Số epoch quá ít'], 'Bước quá dài khiến w nhảy qua điểm cực tiểu và ngày càng xa nghiệm.'],
+    ['Với hàm lồi, khẳng định nào đúng?', ['Mọi cực tiểu địa phương đều là cực tiểu toàn cục', 'Luôn có vô số cực tiểu địa phương khác giá trị', 'Gradient descent không thể hội tụ', 'Hessian luôn xác định âm'], 'Đây là tính chất khiến hồi quy tuyến tính, logistic và SVM dễ tối ưu.'],
+    ['Khác biệt chính giữa SGD và batch gradient descent là gì?', ['SGD ước lượng gradient từ một mẫu hoặc ít mẫu', 'SGD dùng thêm đạo hàm bậc hai của hàm mất mát', 'SGD không cần tốc độ học', 'SGD chỉ dùng cho hàm lồi'], 'Batch GD tính gradient trên toàn bộ dữ liệu ở mỗi bước.'],
+    ['Tập train có 1.000 mẫu, batch size 32. Mỗi epoch có bao nhiêu bước cập nhật (giữ cả batch cuối)?', ['32', '31', '1.000', '33'], '1.000/32 = 31,25, làm tròn lên thành 32 bước.'],
+    ['Phương pháp Newton dùng thêm thông tin gì so với gradient descent?', ['Ma trận Hessian', 'Hệ số momentum', 'Tập validation', 'Hàm kernel'], 'Newton dùng đạo hàm bậc hai để chọn bước đi, hội tụ nhanh gần nghiệm nhưng tốn kém khi nhiều tham số.'],
+    ['Adam kết hợp hai ý tưởng nào?', ['Momentum và tốc độ học thích nghi', 'Newton và nhân tử Lagrange', 'Dropout và dừng sớm', 'Batch GD và line search'], 'Adam giữ trung bình trượt của gradient (momentum) và của bình phương gradient (thích nghi từng tham số).']
+  ],
+  P4: [
+    ['Hồi quy logistic dùng cho loại bài toán nào?', ['Phân lớp', 'Hồi quy giá trị thực', 'Phân cụm', 'Giảm chiều'], 'Dù tên có chữ "hồi quy", đầu ra là xác suất thuộc lớp.'],
+    ['Phương pháp nào có thể đưa một số hệ số về đúng bằng 0?', ['LASSO (L1)', 'Ridge (L2)', 'OLS', 'Gradient descent không điều chuẩn'], 'Miền ràng buộc L1 có góc nhọn trên trục nên nghiệm hay rơi vào đó. Ridge chỉ làm hệ số nhỏ đi.'],
+    ['Nghiệm OLS w = (XᵀX)⁻¹Xᵀy không tính được khi:', ['XᵀX không khả nghịch', 'Số mẫu lớn hơn số đặc trưng', 'y có giá trị âm', 'Dữ liệu có nhiễu'], 'Xảy ra khi đặc trưng phụ thuộc tuyến tính hoặc số đặc trưng lớn hơn số mẫu. Ridge khắc phục bằng cách cộng λI.'],
+    ['Trong Ridge, tăng λ thì:', ['Hệ số co nhỏ lại, bias tăng', 'Hệ số lớn lên, bias tăng', 'Hệ số co nhỏ lại, variance tăng', 'Hệ số không đổi, variance giảm'], 'λ lớn phạt nặng hệ số lớn nên mô hình đơn giản hơn: bias tăng, variance giảm.'],
+    ['Biên quyết định của hồi quy logistic (ngưỡng 0,5) là:', ['Siêu phẳng wᵀx + b = 0', 'Siêu phẳng wᵀx + b = 0,5', 'Đường cong hình chữ S', 'Mặt cầu tâm w'], 'σ(z) = 0,5 khi và chỉ khi z = 0, nên biên là tuyến tính.'],
+    ['Hàm mất mát thường dùng cho hồi quy logistic là:', ['Cross-entropy', 'Hinge loss', 'Chỉ số Gini', 'Trị tuyệt đối sai số'], 'Cực đại hợp lý của phân phối Bernoulli tương đương cực tiểu cross-entropy, và hàm này lồi.'],
+    ['Logistic cho z = wᵀx + b = 0. Xác suất dự đoán lớp 1 là:', ['0,5', '0', '1', '0,731'], 'σ(0) = 1/(1 + 1) = 0,5. Giá trị 0,731 là σ(1).']
+  ],
+  P5: [
+    ['Giả định "naive" trong naive Bayes là gì?', ['Các đặc trưng độc lập khi biết lớp', 'Các đặc trưng độc lập với lớp', 'Các lớp có xác suất bằng nhau', 'Mọi đặc trưng có phân phối chuẩn'], 'Đó là độc lập có điều kiện theo lớp. Phân phối chuẩn chỉ là giả định riêng của bản Gaussian.'],
+    ['Làm trơn Laplace nhằm mục đích gì?', ['Tránh xác suất bằng 0', 'Tăng tốc độ huấn luyện', 'Loại bỏ đặc trưng thừa', 'Cân bằng số mẫu các lớp'], 'Một xác suất bằng 0 sẽ làm cả tích bằng 0 dù các đặc trưng khác ủng hộ lớp đó.'],
+    ['Vì sao thường cộng log xác suất thay vì nhân trực tiếp?', ['Tránh tràn số dưới', 'Để bỏ giả định độc lập', 'Để không cần P(c)', 'Để đầu ra nằm trong [0, 1]'], 'Tích của nhiều số nhỏ nhanh chóng về 0 trong số thực dấu phẩy động. Log giữ nguyên thứ tự lớn bé.'],
+    ['Phân loại văn bản theo số lần xuất hiện của từ thì dùng biến thể nào?', ['Multinomial', 'Gaussian', 'Bernoulli', 'Laplace'], 'Multinomial dùng số đếm. Bernoulli chỉ quan tâm từ có hay không.'],
+    ['Ước lượng MAP khác ML ở điểm nào?', ['MAP có thêm xác suất tiên nghiệm', 'MAP không dùng dữ liệu train', 'ML có thêm xác suất tiên nghiệm', 'ML chỉ dùng cho hồi quy'], 'MAP cực đại P(D | h)P(h), ML chỉ cực đại P(D | h).'],
+    ['Hai đặc trưng giống hệt nhau cùng được đưa vào naive Bayes. Hệ quả là:', ['Bằng chứng bị tính hai lần', 'Kết quả không đổi', 'Thuật toán báo lỗi', 'Cả hai tự bị loại bỏ'], 'Do giả định độc lập, xác suất của đặc trưng đó được nhân hai lần nên ảnh hưởng bị phóng đại.']
+  ],
+  P6: [
+    ['Vì sao kNN được gọi là "lazy learning"?', ['Chỉ lưu dữ liệu, tính toán khi dự đoán', 'Hội tụ chậm hơn gradient descent', 'Chỉ học trên một phần dữ liệu', 'Không cần dữ liệu có nhãn'], 'kNN gần như không có pha huấn luyện, chi phí dồn vào lúc dự đoán.'],
+    ['Chọn k quá nhỏ (k = 1) thường dẫn tới:', ['Quá khớp, nhạy với nhiễu', 'Chưa khớp, biên quá mượt', 'Luôn đoán lớp đa số', 'Không phân lớp được'], 'Một điểm nhiễu đủ đổi kết quả quanh nó, nên variance cao.'],
+    ['Khi k bằng số mẫu train (không trọng số), kNN phân lớp sẽ:', ['Luôn đoán lớp đa số', 'Đạt lỗi train bằng 0', 'Giống hệt 1-NN', 'Cho kết quả ngẫu nhiên'], 'Mọi điểm đều bỏ phiếu cho mọi truy vấn nên lớp đông nhất luôn thắng.'],
+    ['Đặc trưng "thu nhập" (triệu đồng, 0–500) và "số con" (0–5). Trước khi dùng kNN cần:', ['Chuẩn hóa các đặc trưng', 'Tăng k lên tối đa', 'Bỏ đặc trưng số con', 'Lấy log của nhãn'], 'Nếu không, khoảng cách gần như chỉ do thu nhập quyết định.'],
+    ['Lời nguyền số chiều ảnh hưởng kNN thế nào?', ['Khoảng cách giữa các điểm trở nên gần như nhau', 'Số láng giềng k tự động giảm về 1', 'Thuật toán chuyển thành tuyến tính', 'Thời gian dự đoán giảm mạnh'], 'Khi đó khái niệm "gần nhất" mất ý nghĩa, cần giảm chiều hoặc chọn đặc trưng.'],
+    ['kNN dùng cho hồi quy thì giá trị dự đoán là:', ['Trung bình nhãn của k láng giềng', 'Nhãn xuất hiện nhiều nhất', 'Khoảng cách trung bình tới k láng giềng', 'Tổng nhãn của k láng giềng'], 'Phân lớp thì bỏ phiếu, hồi quy thì lấy trung bình (có thể có trọng số).']
+  ],
+  P7: [
+    ['ID3 chọn thuộc tính để phân chia theo tiêu chí nào?', ['Information Gain lớn nhất', 'Gini lớn nhất', 'Entropy sau chia lớn nhất', 'Gain Ratio nhỏ nhất'], 'Gain lớn nhất tương đương entropy còn lại sau khi chia nhỏ nhất.'],
+    ['C4.5 dùng Gain Ratio để khắc phục nhược điểm nào của Information Gain?', ['Thiên vị thuộc tính có nhiều giá trị', 'Không tính được với hai lớp', 'Luôn cho giá trị âm', 'Chỉ dùng được cho cây nhị phân'], 'Ví dụ "mã bệnh nhân" cho Gain tối đa nhưng vô dụng. Chia cho SplitInfo sẽ phạt những thuộc tính như vậy.'],
+    ['Entropy của nút có hai lớp đạt giá trị lớn nhất khi:', ['Hai lớp có tỉ lệ bằng nhau', 'Nút chỉ chứa một lớp', 'Tỉ lệ hai lớp là 3 : 1', 'Nút có nhiều mẫu nhất'], 'Tỉ lệ 50/50 là lúc bất định nhất, entropy bằng 1 bit.'],
+    ['CART khác ID3 ở điểm nào?', ['Luôn chia nhị phân và thường dùng Gini', 'Chỉ dùng cho thuộc tính rời rạc', 'Không dùng được cho hồi quy', 'Luôn cho cây tối ưu toàn cục'], 'CART chia nhị phân, dùng Gini cho phân lớp và MSE cho hồi quy.'],
+    ['Cắt tỉa cây quyết định nhằm:', ['Giảm quá khớp', 'Tăng độ sâu của cây', 'Giảm lỗi trên tập train', 'Chuẩn hóa dữ liệu'], 'Cắt tỉa thường làm lỗi train tăng nhẹ để đổi lấy khả năng tổng quát hóa tốt hơn.'],
+    ['Cây quyết định có cần chuẩn hóa đặc trưng số không?', ['Không, vì chỉ so sánh với ngưỡng', 'Có, vì cần tính khoảng cách', 'Có, vì dùng gradient descent', 'Chỉ cần khi dùng Gini'], 'Chuẩn hóa không đổi thứ tự các giá trị nên phép chia theo ngưỡng vẫn như cũ.']
+  ],
+  P8: [
+    ['Nếu bỏ mọi hàm kích hoạt phi tuyến, mạng nhiều lớp sẽ tương đương:', ['Một mô hình tuyến tính', 'Một cây quyết định', 'Một mạng RBF', 'Một mạng hồi quy RNN'], 'Tích của các ma trận vẫn là một ma trận, nên nhiều lớp tuyến tính gộp lại thành một.'],
+    ['Hàm nào KHÔNG giải được bằng perceptron một lớp?', ['XOR', 'AND', 'OR', 'NOT'], 'XOR không tách được tuyến tính, cần ít nhất một lớp ẩn.'],
+    ['Triệt tiêu gradient thường xảy ra khi:', ['Mạng sâu dùng sigmoid hoặc tanh', 'Mạng nông dùng ReLU', 'Tốc độ học quá lớn', 'Batch size bằng 1'], 'Đạo hàm sigmoid tối đa 0,25, nhân qua nhiều lớp thì gradient ở các lớp đầu gần bằng 0.'],
+    ['Lan truyền ngược dựa trên quy tắc toán học nào?', ['Quy tắc chuỗi của đạo hàm', 'Định lý Bayes', 'Nhân tử Lagrange', 'Khai triển Fourier'], 'Gradient của lớp trước được tính từ gradient của lớp sau qua quy tắc chuỗi.'],
+    ['Khởi tạo mọi trọng số của lớp ẩn bằng 0 gây ra vấn đề gì?', ['Các nơ-ron cùng lớp học giống hệt nhau', 'Gradient bùng nổ ngay bước đầu', 'Mạng quá khớp nhanh hơn', 'Không tính được đầu ra'], 'Các nơ-ron nhận cùng gradient nên không bao giờ khác nhau. Cần khởi tạo ngẫu nhiên để phá đối xứng.'],
+    ['Dropout hoạt động thế nào?', ['Tắt ngẫu nhiên một số nơ-ron khi huấn luyện', 'Xóa vĩnh viễn nơ-ron có trọng số nhỏ', 'Tắt ngẫu nhiên một số nơ-ron khi dự đoán', 'Bỏ ngẫu nhiên một số nhãn sai'], 'Khi dự đoán, mọi nơ-ron đều hoạt động. Dropout giảm phụ thuộc lẫn nhau giữa các nơ-ron.'],
+    ['Lớp ra cho bài toán phân loại 10 lớp loại trừ nhau thường dùng:', ['Softmax', 'ReLU', 'Tanh', 'Hàm đồng nhất'], 'Softmax cho 10 xác suất có tổng bằng 1, đi kèm cross-entropy.']
+  ],
+  P9: [
+    ['SVM lề cứng tối ưu điều gì?', ['Lề giữa hai lớp lớn nhất', 'Số vectơ hỗ trợ lớn nhất', 'Tổng khoảng cách tới mọi điểm nhỏ nhất', 'Xác suất phân lớp đúng lớn nhất'], 'Cực đại lề 2/‖w‖ tương đương cực tiểu ½‖w‖².'],
+    ['Loại bỏ một điểm train không phải vectơ hỗ trợ rồi huấn luyện lại, siêu phẳng sẽ:', ['Không đổi', 'Dịch về phía điểm đó', 'Xoay đi một góc nhỏ', 'Không còn tồn tại'], 'Điểm đó có α = 0 nên không đóng góp vào w = Σα y x.'],
+    ['Trong SVM lề mềm, tăng C rất lớn thì:', ['Lề hẹp hơn, dễ quá khớp', 'Lề rộng hơn, dễ quá khớp', 'Lề hẹp hơn, dễ chưa khớp', 'Lề rộng hơn, dễ chưa khớp'], 'C lớn phạt nặng mọi vi phạm nên mô hình cố phân đúng từng điểm.'],
+    ['Lợi ích chính của kernel trick là gì?', ['Tính tích vô hướng ở không gian mới mà không cần ánh xạ tường minh', 'Giảm số chiều của dữ liệu đầu vào xuống còn hai chiều để dễ tính', 'Loại bỏ hoàn toàn các vectơ hỗ trợ', 'Không cần chọn siêu tham số'], 'Bài toán đối ngẫu chỉ cần xᵢ·xⱼ, nên thay bằng K(xᵢ, xⱼ).'],
+    ['Biến bù ξᵢ = 1,4 cho biết điểm i:', ['Bị phân sai lớp', 'Nằm đúng trên biên lề', 'Đúng lớp nhưng nằm trong lề', 'Nằm ngoài lề, phân đúng'], 'ξ > 1 nghĩa là y·f(x) < 0, tức sai lớp. Từ 0 tới 1 là đúng lớp nhưng lọt vào lề.'],
+    ['Với kernel RBF, γ quá lớn thì:', ['Mỗi điểm chỉ ảnh hưởng vùng rất gần, dễ quá khớp', 'Mỗi điểm ảnh hưởng toàn không gian, dễ chưa khớp', 'Mô hình trở thành tuyến tính', 'Số vectơ hỗ trợ luôn bằng 2'], 'exp(−γ‖x − z‖²) giảm rất nhanh khi γ lớn, biên trở nên ngoằn ngoèo quanh từng điểm.'],
+    ['Hàm mất mát gắn với SVM lề mềm là:', ['Hinge loss', 'Cross-entropy', 'Bình phương sai số', 'Zero-one loss'], 'Hinge loss = max(0, 1 − y·f(x)), chính là giá trị của ξ.']
+  ],
+  P10: [
+    ['k-means cực tiểu đại lượng nào?', ['Tổng bình phương khoảng cách tới tâm cụm', 'Tổng khoảng cách giữa các tâm cụm', 'Số điểm trong cụm lớn nhất', 'Entropy của các cụm'], 'Đại lượng này gọi là SSE hoặc inertia.'],
+    ['Khẳng định nào đúng về sự hội tụ của k-means?', ['Luôn dừng nhưng có thể ở cực tiểu địa phương', 'Luôn đạt cực tiểu toàn cục', 'Có thể lặp vô hạn', 'Chỉ dừng khi SSE bằng 0'], 'SSE không tăng và số cách chia cụm hữu hạn nên thuật toán dừng. Kết quả phụ thuộc tâm khởi tạo.'],
+    ['Dữ liệu có cụm hình vành khuyên và nhiễu. Nên chọn:', ['DBSCAN', 'k-means', 'k-medoids', 'HAC liên kết complete'], 'DBSCAN dựa trên mật độ nên tìm được cụm hình dạng bất kỳ và đánh dấu nhiễu.'],
+    ['Liên kết nào trong HAC dễ gây hiện tượng "nối chuỗi"?', ['Single', 'Complete', 'Average', 'Ward'], 'Single chỉ cần một cặp điểm gần nhau là gộp, nên các cụm dễ dính thành dải dài.'],
+    ['k-means++ cải tiến bước nào?', ['Khởi tạo tâm', 'Gán điểm vào cụm', 'Cập nhật tâm', 'Chọn số cụm k'], 'Các tâm ban đầu được chọn xa nhau theo xác suất tỉ lệ với bình phương khoảng cách.'],
+    ['Silhouette của một điểm gần −1 nghĩa là:', ['Điểm có thể bị gán nhầm cụm', 'Điểm nằm đúng tâm cụm', 'Điểm nằm giữa hai cụm', 'Điểm là nhiễu theo DBSCAN'], 's âm khi a > b: điểm gần cụm khác hơn cụm của mình. Gần 0 mới là nằm giữa hai cụm.'],
+    ['Phương pháp khuỷu tay (elbow) dùng để:', ['Chọn số cụm k', 'Chọn tâm ban đầu', 'Phát hiện ngoại lai', 'Chọn ε cho k-means'], 'Vẽ SSE theo k và chọn điểm mà từ đó SSE giảm chậm hẳn.']
+  ],
+  P18: [
+    ['Bagging chủ yếu làm giảm:', ['Variance', 'Bias', 'Nhiễu trong nhãn', 'Số đặc trưng'], 'Trung bình nhiều mô hình dao động độc lập làm dao động triệt tiêu bớt.'],
+    ['Random Forest khác bagging cây thông thường ở điểm nào?', ['Mỗi nút chỉ xét một tập con ngẫu nhiên đặc trưng', 'Các cây được huấn luyện tuần tự', 'Mỗi cây dùng toàn bộ dữ liệu gốc', 'Chỉ dùng cây có độ sâu 1'], 'Việc chọn ngẫu nhiên đặc trưng làm các cây bớt tương quan với nhau.'],
+    ['Boosting huấn luyện các mô hình con thế nào?', ['Tuần tự, mô hình sau tập trung vào lỗi trước đó', 'Song song, mỗi mô hình một mẫu bootstrap', 'Song song, mỗi mô hình một tập đặc trưng', 'Tuần tự, mô hình sau chỉ dùng mẫu đã đúng'], 'AdaBoost tăng trọng số mẫu sai, Gradient Boosting khớp với gradient âm.'],
+    ['Trong AdaBoost, mô hình con có lỗi ε = 0,5 nhận trọng số α bằng:', ['0', '0,5', '1', '−0,5'], 'α = ½ ln((1 − 0,5)/0,5) = ½ ln 1 = 0, vì mô hình chỉ ngang đoán bừa.'],
+    ['Khoảng bao nhiêu phần trăm mẫu không xuất hiện trong một mẫu bootstrap cỡ n (n lớn)?', ['36,8%', '63,2%', '50%', '10%'], '(1 − 1/n)ⁿ tiến tới 1/e ≈ 0,368. Các mẫu này là out-of-bag.'],
+    ['Stacking kết hợp các mô hình con bằng cách:', ['Huấn luyện một mô hình cấp 2 trên đầu ra của chúng', 'Luôn lấy trung bình cộng đầu ra của chúng', 'Chọn mô hình con có lỗi train thấp nhất', 'Nhân các xác suất với nhau'], 'Đầu ra cấp 1 nên được tạo bằng cross-validation để tránh rò rỉ dữ liệu.'],
+    ['Ba bộ phân lớp độc lập, mỗi bộ đúng 70%. Bỏ phiếu đa số đúng với xác suất:', ['0,784', '0,700', '0,343', '0,973'], 'P = 0,7³ + 3 × 0,7² × 0,3 = 0,343 + 0,441 = 0,784.']
+  ],
+  P19: [
+    ['Hệ số chiết khấu γ gần 0 khiến tác tử:', ['Chỉ quan tâm thưởng trước mắt', 'Chỉ quan tâm thưởng rất xa', 'Luôn chọn hành động ngẫu nhiên', 'Không cập nhật giá trị Q'], 'Thưởng ở bước thứ k bị nhân γᵏ nên gần như biến mất.'],
+    ['Q-learning khác SARSA ở điểm nào?', ['Dùng max Q ở trạng thái kế tiếp', 'Dùng Q của hành động thực sự chọn', 'Cần biết xác suất chuyển trạng thái', 'Không cần hệ số chiết khấu'], 'Q-learning là off-policy. SARSA là on-policy vì dùng hành động a′ thực sự được chọn.'],
+    ['Với ε-greedy, ε = 0,1 có nghĩa là:', ['10% số lần chọn hành động ngẫu nhiên', '10% số lần chọn hành động có Q lớn nhất', 'Tốc độ học bằng 0,1', 'Thưởng bị giảm 10% mỗi bước'], 'Phần ngẫu nhiên là khám phá, 90% còn lại là khai thác.'],
+    ['Tính Markov phát biểu rằng:', ['Trạng thái kế tiếp chỉ phụ thuộc trạng thái và hành động hiện tại', 'Trạng thái kế tiếp phụ thuộc toàn bộ lịch sử trạng thái và hành động', 'Phần thưởng luôn không đổi theo thời gian', 'Mọi trạng thái có xác suất như nhau'], 'Nhờ tính chất này, không cần lưu toàn bộ lịch sử để quyết định.'],
+    ['Q = 2, r = 1, max Q(s′, ·) = 5, α = 0,5, γ = 0,9. Q mới theo Q-learning là:', ['3,75', '5,5', '2,75', '4,75'], '2 + 0,5 × (1 + 0,9 × 5 − 2) = 2 + 0,5 × 3,5 = 3,75.'],
+    ['Chuỗi thưởng 1, 2, 3 với γ = 0,5. Tổng thưởng chiết khấu là:', ['2,75', '6', '3', '4,5'], '1 + 0,5 × 2 + 0,25 × 3 = 2,75.'],
+    ['Thuật toán nào cần biết trước mô hình môi trường (xác suất chuyển, hàm thưởng)?', ['Value iteration', 'Q-learning', 'SARSA', 'DQN'], 'Value iteration là quy hoạch động. Ba thuật toán còn lại học từ tương tác.']
+  ],
+  P20: [
+    ['Nhóm thuật toán nào đều nhạy với thang đo của đặc trưng?', ['kNN, SVM, k-means', 'Cây quyết định, Random Forest, kNN', 'Naive Bayes, cây quyết định, ID3', 'Random Forest, CART, C4.5'], 'Ba thuật toán này dựa trên khoảng cách hoặc tích vô hướng. Cây chỉ so ngưỡng.'],
+    ['Cặp nào gồm một mô hình sinh và một mô hình phân biệt (theo thứ tự đó)?', ['Naive Bayes và hồi quy logistic', 'Hồi quy logistic và naive Bayes', 'SVM và mạng nơ-ron', 'SVM và naive Bayes'], 'Naive Bayes học P(x, y). Logistic học thẳng P(y | x).'],
+    ['Thay đổi nào làm mô hình DỄ quá khớp hơn?', ['Giảm k trong kNN', 'Tăng λ trong Ridge', 'Giảm C trong SVM', 'Giảm độ sâu tối đa của cây'], 'k nhỏ cho biên phức tạp hơn. Ba thay đổi còn lại đều làm mô hình đơn giản hơn.'],
+    ['Chữ "k" trong kNN và k-means lần lượt là:', ['Số láng giềng và số cụm', 'Số cụm và số láng giềng', 'Số lớp và số vòng lặp', 'Số chiều và số cụm'], 'kNN là học có giám sát, k-means là học không giám sát.'],
+    ['Dữ liệu tách được tuyến tính. Mô hình nào luôn cho cùng một siêu phẳng, không phụ thuộc khởi tạo hay thứ tự mẫu?', ['SVM lề cứng', 'Perceptron', 'Mạng nơ-ron hai lớp', 'Hồi quy logistic dùng SGD dừng sớm'], 'SVM lề cứng có nghiệm duy nhất là siêu phẳng lề lớn nhất. Perceptron dừng ở bất kỳ siêu phẳng nào tách được, phụ thuộc khởi tạo và thứ tự mẫu.'],
+    ['Lỗi train và lỗi validation đều cao và xấp xỉ nhau. Nên làm gì trước?', ['Tăng độ phức tạp của mô hình', 'Thu thập thêm nhiều dữ liệu', 'Tăng điều chuẩn', 'Giảm số đặc trưng'], 'Đây là chưa khớp (bias cao). Thêm dữ liệu gần như không giúp vì mô hình chưa đủ khả năng.'],
+    ['Cần mô hình mà bác sĩ đọc được từng bước ra quyết định. Lựa chọn hợp lý nhất là:', ['Cây quyết định nông', 'SVM kernel RBF', 'Mạng nơ-ron sâu', 'Random Forest 500 cây'], 'Cây nông đọc được như chuỗi luật nếu-thì.'],
+    ['Lớp dương chỉ chiếm 1%. Cách làm nào KHÔNG phù hợp?', ['Chọn mô hình theo Accuracy', 'Gán trọng số cao cho lớp dương', 'Đánh giá bằng đường Precision-Recall', 'Lấy mẫu tăng cường lớp dương trong train'], 'Accuracy bị lớp đa số chi phối, mô hình vô dụng vẫn đạt 99%.'],
+    ['Dùng k-fold để vừa chọn siêu tham số vừa báo cáo chính kết quả đó thì ước lượng sẽ:', ['Lạc quan hơn thực tế', 'Bi quan hơn thực tế', 'Chính xác tuyệt đối', 'Không tính được'], 'Kết quả tốt nhất đã được chọn theo chính dữ liệu đó. Cần tập test riêng hoặc nested cross-validation.']
+  ]
+};
+
+// ---- Bài tập sinh số ngẫu nhiên ----
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[ri(0, a.length - 1)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sum = a => a.reduce((s, x) => s + x, 0);
+const mean = a => sum(a) / a.length;
+const fm = (x, d = 3) => { let s = (Math.round((x + Number.EPSILON) * 10 ** d) / 10 ** d).toFixed(d).replace(/\.?0+$/, ''); if (s === '-0') s = '0'; return s.replace('-', '−').replace('.', ','); };
+const sg = x => x < 0 ? '− ' + fm(-x) : '+ ' + fm(x);            // " + 3" / " − 3"
+const pr = x => x < 0 ? '(' + fm(x) + ')' : fm(x);               // số âm trong ngoặc
+const co = x => Math.abs(x) === 1 ? (x < 0 ? '−' : '') : fm(x);     // hệ số đứng trước biến
+const sc = x => (x < 0 ? '− ' : '+ ') + co(Math.abs(x));
+const sig = z => 1 / (1 + Math.exp(-z));
+const H = (...c) => { const n = sum(c); return -sum(c.map(x => x ? x / n * Math.log2(x / n) : 0)) + 0; };
+const G = (...c) => { const n = sum(c); return 1 - sum(c.map(x => (x / n) ** 2)); };
+// chọn 3 đáp án nhiễu dạng số, khác nhau và khác đáp án đúng khi hiển thị
+function num(q, right, wrongs, e, d = 3) {
+  const r = fm(right, d), out = [];
+  const add = v => { if (!Number.isFinite(v)) return; const s = fm(v, d); if (s !== r && !out.includes(s)) out.push(s); };
+  shuffle(wrongs).forEach(v => out.length < 3 && add(v));
+  for (const k of [1.5, 0.5, 2, 0.75, 1.25, 3]) if (out.length < 3) add(right * k);
+  for (let k = 1; out.length < 3; k++) add(right + k);
+  return [q, [r, ...out.slice(0, 3)], e];
+}
+const redo = f => { for (let i = 0; i < 500; i++) { const r = f(); if (r) return r; } throw Error('không sinh được câu hỏi'); };
+
+const DRILL = {
+  P11: [
+    () => redo(() => { // hệ số góc hoặc hệ số chặn
+      const n = pick([4, 5]), x = [...Array(n)].map((_, i) => i + 1), s = pick([-2, -1, 1, 2, 3]), b = ri(1, 9), y = x.map(v => b + s * v + ri(-1, 1));
+      const mx = mean(x), my = mean(y), sxy = sum(x.map((v, i) => (v - mx) * (y[i] - my))), sxx = sum(x.map(v => (v - mx) ** 2)), syy = sum(y.map(v => (v - my) ** 2));
+      if (!sxy || !syy) return; const w1 = sxy / sxx, w0 = my - w1 * mx, t = `x = ${x.map(v => fm(v)).join('; ')}\ny = ${y.map(v => fm(v)).join('; ')}`;
+      const e = `x̄ = ${fm(mx)}, ȳ = ${fm(my)}. Σ(x − x̄)(y − ȳ) = ${fm(sxy)}, Σ(x − x̄)² = ${fm(sxx)}. w₁ = ${fm(sxy)}/${fm(sxx)} = ${fm(w1)}, w₀ = ȳ − w₁x̄ = ${fm(w0)}.`;
+      return Math.random() < .5 ? num(`Khớp đường thẳng y = w₀ + w₁x bằng bình phương tối thiểu cho dữ liệu:\n${t}\nHệ số góc w₁ bằng bao nhiêu?`, w1, [sxy / n, sxy / syy, my / mx, sxx / sxy, -w1], e)
+        : num(`Khớp đường thẳng y = w₀ + w₁x bằng bình phương tối thiểu cho dữ liệu:\n${t}\nHệ số chặn w₀ bằng bao nhiêu?`, w0, [my, my + w1 * mx, my - w1, mx - w1 * my, w1], e);
+    }),
+    () => { const w0 = pick([-3, -2, 1, 2, 4]), w1 = pick([.5, 1.5, 2, 3]), w2 = pick([-2, -1, -.5]), a = ri(1, 6), b = ri(1, 6), v = w0 + w1 * a + w2 * b;
+      return num(`Mô hình y = ${fm(w0)} + ${fm(w1)}x₁ − ${fm(-w2)}x₂. Dự đoán tại x₁ = ${a}, x₂ = ${b} là:`, v, [v - w0, v - 2 * w2 * b, v - 2 * w0, w0 + w1 * b + w2 * a], `y = ${fm(w0)} + ${fm(w1)} × ${a} − ${fm(-w2)} × ${b} = ${fm(v)}.`); },
+    () => redo(() => { const w1 = ri(1, 3), w0 = ri(-1, 3), x = [1, 2, 3, 4], er = x.map(() => ri(-2, 2)), y = x.map((v, i) => w0 + w1 * v + er[i]), rss = sum(er.map(v => v * v)), sa = sum(er.map(Math.abs)); if (rss < 3) return;
+      const mse = Math.random() < .5; return num(`Mô hình ŷ = ${fm(w0)} + ${co(w1)}x và dữ liệu:\nx = 1; 2; 3; 4\ny = ${y.map(v => fm(v)).join('; ')}\n${mse ? 'MSE' : 'RSS (tổng bình phương sai số)'} bằng:`, mse ? rss / 4 : rss, [mse ? rss : rss / 4, sa, sa / 4, Math.sqrt(rss), Math.sqrt(rss / 4)], `Sai số y − ŷ lần lượt là ${er.map(v => fm(v)).join('; ')}. RSS = ${rss}, MSE = ${rss}/4 = ${fm(rss / 4)}.`); }),
+    () => redo(() => { const w = ri(0, 3), x = ri(1, 4), y = ri(1, 12), lr = pick([.1, .05, .2]), er = w * x - y; if (!er) return; const g = er * x;
+      return num(`Mô hình ŷ = wx, hàm mất mát L = ½(wx − y)² trên một mẫu x = ${x}, y = ${y}. Với w = ${w}, η = ${fm(lr)}, sau một bước gradient descent w bằng:`, w - lr * g, [w + lr * g, w - 2 * lr * g, w - lr * er, w - g], `Gradient = (wx − y)x = (${w * x} − ${y}) × ${x} = ${fm(g)}. w mới = ${w} − ${fm(lr)} × ${pr(g)} = ${fm(w - lr * g)}.`); }),
+    () => { const sxx = pick([5, 10, 16, 20]), lam = pick([2, 4, 5, 10]), sxy = pick([6, 12, 15, 18, 24, 30]), v = sxy / (sxx + lam);
+      return num(`Hồi quy Ridge một biến, không phạt w₀, hàm mục tiêu RSS + λw₁². Biết Σ(x − x̄)(y − ȳ) = ${sxy}, Σ(x − x̄)² = ${sxx}, λ = ${lam}. w₁ bằng:`, v, [sxy / sxx, sxy / sxx - lam, sxy / (sxx * lam), (sxy + lam) / sxx, (sxy - lam) / sxx], `w₁ = ${sxy}/(${sxx} + ${lam}) = ${fm(v)}. Nếu không điều chuẩn thì w₁ = ${fm(sxy / sxx)}.`); }
+  ],
+  P12: [
+    () => redo(() => { const a = pick([4, 5, 6, 8]), b = pick([4, 5, 6, 10]), c1 = ri(1, a), c2 = ri(1, a), d1 = ri(1, b), d2 = ri(1, b), n = a + b, sa = a / n * c1 / a * c2 / a, sb = b / n * d1 / b * d2 / b, p = sa / (sa + sb); if (Math.abs(p - .5) < .03 || p > .97 || p < .03) return;
+      const la = c1 / a * c2 / a, lb = d1 / b * d2 / b;
+      return num(`Có ${a} thư rác và ${b} thư thường. Từ "ưu đãi" xuất hiện trong ${c1} thư rác, ${d1} thư thường. Từ "báo cáo" xuất hiện trong ${c2} thư rác, ${d2} thư thường. Theo naive Bayes (không làm trơn), xác suất một thư chứa cả hai từ là thư rác bằng:`, p, [1 - p, la / (la + lb), sa, a / n, la], `Rác: ${a}/${n} × ${c1}/${a} × ${c2}/${a} = ${fm(sa, 4)}. Thường: ${b}/${n} × ${d1}/${b} × ${d2}/${b} = ${fm(sb, 4)}. Xác suất = ${fm(sa, 4)}/(${fm(sa, 4)} + ${fm(sb, 4)}) = ${fm(p)}.`); }),
+    () => { const n = ri(5, 20), c = ri(0, 4), k = pick([2, 3, 4, 5]), v = (c + 1) / (n + k);
+      return num(`Lớp c có ${n} mẫu, trong đó ${c} mẫu có thuộc tính A = a. A có ${k} giá trị khác nhau. Với làm trơn Laplace (cộng 1), P(A = a | c) bằng:`, v, [c / n, (c + 1) / (n + 1), (c + 1) / n, c / (n + k), (c + k) / (n + k)], `(${c} + 1)/(${n} + ${k}) = ${c + 1}/${n + k} = ${fm(v)}.`); },
+    () => { const p = pick([.01, .02, .05, .1]), se = pick([.9, .95, .99, .8]), fp = pick([.05, .1, .02]), v = p * se / (p * se + (1 - p) * fp);
+      return num(`Tỉ lệ mắc bệnh ${fm(p * 100)}%. Xét nghiệm có độ nhạy ${fm(se * 100)}% và tỉ lệ dương tính giả ${fm(fp * 100)}%. Một người có kết quả dương tính, xác suất người đó mắc bệnh là:`, v, [se, p * se, 1 - v, se / (se + fp), 1 - fp], `P = ${fm(p)} × ${fm(se)} / (${fm(p)} × ${fm(se)} + ${fm(1 - p)} × ${fm(fp)}) = ${fm(p * se, 4)}/${fm(p * se + (1 - p) * fp, 4)} = ${fm(v)}.`); },
+    () => { const m = ri(20, 60), s = pick([2, 4, 5, 10]), k = pick([0, 1, 2]), x = m + k * s, c = 1 / (Math.sqrt(2 * Math.PI) * s), v = c * Math.exp(-k * k / 2);
+      return num(`Gaussian naive Bayes: trong lớp c, đặc trưng x có trung bình ${m}, độ lệch chuẩn ${s}. Mật độ p(x = ${x} | c) xấp xỉ (biết 1/√(2π) ≈ 0,3989):`, v, [v * s, k ? c : 1 / s, v / s, Math.exp(-k * k / 2), c * Math.exp(-k * k)], `z = (${x} − ${m})/${s} = ${k}. p = 0,3989/${s} × e^(−z²/2) = ${fm(v, 4)}.`, 4); }
+  ],
+  P13: [
+    () => redo(() => { const q = [ri(2, 5), ri(2, 5)], L = 'ABCDEF', p = [...L].map(l => ({ l, x: ri(0, 7), y: ri(0, 7), c: pick(['+', '−']) })); p.forEach(o => o.d = (o.x - q[0]) ** 2 + (o.y - q[1]) ** 2);
+      if (new Set(p.map(o => o.x + ',' + o.y)).size < 6 || p.some(o => !o.d) || new Set(p.map(o => o.c)).size < 2) return; const s = p.slice().sort((a, b) => a.d - b.d); if (s[2].d === s[3].d) return;
+      const pos = s.slice(0, 3).filter(o => o.c === '+').length, op = k => `Lớp ${k > 1 ? '+' : '−'} (${k} phiếu +, ${3 - k} phiếu −)`;
+      return [`Phân lớp điểm (${q.join('; ')}) bằng kNN với k = 3, khoảng cách Euclid. Dữ liệu:\n${p.map(o => `${o.l}(${o.x}; ${o.y}) lớp ${o.c}`).join('\n')}`, [op(pos), ...[0, 1, 2, 3].filter(k => k !== pos).map(op)], `Bình phương khoảng cách: ${s.map(o => `${o.l} = ${o.d}`).join(', ')}. Ba điểm gần nhất: ${s.slice(0, 3).map(o => `${o.l} (${o.c})`).join(', ')}.`]; }),
+    () => redo(() => { const a = [ri(-3, 5), ri(-3, 5), ri(-3, 5)], b = [ri(-3, 5), ri(-3, 5), ri(-3, 5)], d = a.map((v, i) => Math.abs(v - b[i])), m = sum(d), e = Math.sqrt(sum(d.map(v => v * v))), c = Math.max(...d); if (d.filter(v => v).length < 2) return; const t = ri(0, 2), N = ['Manhattan', 'Euclid', 'Chebyshev'][t], v = [m, e, c][t];
+      return num(`Khoảng cách ${N} giữa a = (${a.map(v => fm(v)).join('; ')}) và b = (${b.map(v => fm(v)).join('; ')}) là:`, v, [m, e, c, e * e, Math.abs(sum(a) - sum(b))], `Hiệu tuyệt đối từng chiều: ${d.join('; ')}. Manhattan = tổng = ${m}; Euclid = √${fm(e * e)} ≈ ${fm(e)}; Chebyshev = lớn nhất = ${c}.`); }),
+    () => redo(() => { const q = ri(3, 8), xs = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).slice(0, 5).sort((a, b) => a - b), p = xs.map(x => ({ x, y: ri(2, 20), d: Math.abs(x - q) })), s = p.slice().sort((a, b) => a.d - b.d); if (!s[0].d || s[2].d === s[3].d || s[0].d === s[1].d) return; const v = mean(s.slice(0, 3).map(o => o.y));
+      return num(`kNN hồi quy, k = 3, không trọng số. Dữ liệu (x; y):\n${p.map(o => `(${o.x}; ${o.y})`).join('  ')}\nGiá trị dự đoán tại x = ${q} là:`, v, [mean(p.map(o => o.y)), s[0].y, mean(s.slice(0, 2).map(o => o.y)), sum(s.slice(0, 3).map(o => o.y)), mean(s.slice(0, 4).map(o => o.y))], `Ba điểm gần nhất có x = ${s.slice(0, 3).map(o => o.x).join(', ')} với y = ${s.slice(0, 3).map(o => o.y).join(', ')}. Trung bình = ${fm(v)}.`); }),
+    () => { const d = shuffle([1, 2, 4, 5, 8]).slice(0, 3).sort((a, b) => a - b), c = shuffle(['+', '−', pick(['+', '−'])]), w = (s, k) => sum(d.map((v, i) => c[i] === s ? 1 / v ** k : 0)), v = w('+', 1);
+      return num(`kNN có trọng số w = 1/d, k = 3. Ba láng giềng có khoảng cách ${d.join('; ')} và nhãn lần lượt ${c.join('; ')}. Tổng trọng số phiếu của lớp + là:`, v, [w('−', 1), w('+', 2), c.filter(s => s === '+').length, v + w('−', 1), sum(d.map((v, i) => c[i] === '+' ? v : 0))], `Cộng 1/d của các láng giềng nhãn +: ${d.filter((_, i) => c[i] === '+').map(v => `1/${v}`).join(' + ')} = ${fm(v)}. Lớp − được ${fm(w('−', 1))}.`); }
+  ],
+  P14: [
+    () => redo(() => { const p = ri(1, 9), n = ri(1, 9); if (p === n) return; const v = H(p, n);
+      return num(`Nút có ${p} mẫu dương và ${n} mẫu âm. Entropy của nút (log cơ số 2) là:`, v, [G(p, n), 1 - v, Math.min(p, n) / (p + n), Math.max(p, n) / (p + n), v / 2], `p₊ = ${p}/${p + n}, p₋ = ${n}/${p + n}. H = −p₊log₂p₊ − p₋log₂p₋ = ${fm(v)}.`); }),
+    () => redo(() => { const a = ri(1, 6), b = ri(1, 6), c = ri(0, 4); if (a === b && !c) return; const v = G(a, b, c), cs = c ? [a, b, c] : [a, b], n = sum(cs);
+      return num(`Nút có ${cs.length} lớp với số mẫu ${cs.join('; ')}. Chỉ số Gini của nút là:`, v, [1 - v, H(a, b, c), v / 2, 1 - Math.max(...cs) / n], `Gini = 1 − (${cs.map(k => `(${k}/${n})²`).join(' + ')}) = ${fm(v)}.`); }),
+    () => redo(() => { const a = ri(0, 5), b = ri(1, 5), c = ri(1, 5), d = ri(0, 5), l = a + b, r = c + d, n = l + r, h = H(a + c, b + d), rem = l / n * H(a, b) + r / n * H(c, d), g = h - rem; if (l === r || g < .05) return;
+      return num(`Thuộc tính A chia tập S thành hai nhánh: nhánh 1 có ${a}+ và ${b}−, nhánh 2 có ${c}+ và ${d}−. Information Gain của A là:`, g, [rem, h, h - (H(a, b) + H(c, d)) / 2, h - H(a, b) - H(c, d), G(a + c, b + d) - l / n * G(a, b) - r / n * G(c, d)], `H(S) = H(${a + c}, ${b + d}) = ${fm(h)}. H(nhánh 1) = ${fm(H(a, b))}, H(nhánh 2) = ${fm(H(c, d))}. Gain = ${fm(h)} − (${l}/${n} × ${fm(H(a, b))} + ${r}/${n} × ${fm(H(c, d))}) = ${fm(g)}.`); }),
+    () => redo(() => { const P = pick([4, 5, 6]), N = pick([4, 5, 6]), T = P + N, h = H(P, N), sp = () => { const a = ri(0, P), b = ri(0, N); return [a, b, P - a, N - b]; }, A = sp(), B = sp(), ok = s => s[0] + s[1] && s[2] + s[3], g = s => h - (s[0] + s[1]) / T * H(s[0], s[1]) - (s[2] + s[3]) / T * H(s[2], s[3]); if (!ok(A) || !ok(B)) return; const x = g(A), y = g(B); if (Math.abs(x - y) < .04 || Math.min(x, y) < .005) return; const w = x > y ? 'A' : 'B', o = x > y ? 'B' : 'A', hi = fm(Math.max(x, y)), lo = fm(Math.min(x, y)), t = s => `(${s[0]}+, ${s[1]}−) và (${s[2]}+, ${s[3]}−)`;
+      return [`Tập S có ${P}+ và ${N}−. Thuộc tính A chia S thành ${t(A)}. Thuộc tính B chia S thành ${t(B)}. ID3 chọn thuộc tính nào làm gốc?`, [`${w}, với Gain = ${hi}`, `${o}, với Gain = ${lo}`, `${o}, với Gain = ${hi}`, `${w}, với Gain = ${lo}`], `H(S) = ${fm(h)}. Gain(A) = ${fm(x)}, Gain(B) = ${fm(y)}. ID3 chọn thuộc tính có Gain lớn nhất.`]; })
+  ],
+  P15: [
+    () => redo(() => { const w = [pick([-3, -2, -1, 1, 2, 3]), pick([-3, -2, -1, 1, 2, 3])], b = pick([-4, -3, -2, 2, 3, 4]), x = [ri(-2, 4), ri(-2, 4)], v = w[0] * x[0] + w[1] * x[1] + b, c = k => `f(x) = ${fm(k)}, lớp ${k > 0 ? '+1' : '−1'}`; if (!v || v === b || v === 2 * b) return;
+      return [`SVM tuyến tính có w = (${fm(w[0])}; ${fm(w[1])}), b = ${fm(b)}. Điểm x = (${fm(x[0])}; ${fm(x[1])}) cho kết quả nào?`, [c(v), `f(x) = ${fm(v)}, lớp ${v > 0 ? '−1' : '+1'}`, c(v - b), c(v - 2 * b)], `f(x) = ${fm(w[0])} × ${pr(x[0])} ${w[1] < 0 ? '−' : '+'} ${Math.abs(w[1])} × ${pr(x[1])} ${sg(b)} = ${fm(v)}. Lấy dấu: lớp ${v > 0 ? '+1' : '−1'}.`]; }),
+    () => { const w = pick([[3, 4], [6, 8], [5, 12], [1, 1], [.6, .8], [2, 1], [1, -2], [.5, .5]]), n = Math.hypot(...w);
+      return num(`SVM có w = (${w.map(v => fm(v)).join('; ')}), siêu phẳng ở dạng chuẩn y(w·x + b) ≥ 1. Độ rộng lề là:`, 2 / n, [1 / n, n, 2 * n, 2 / (n * n), n / 2], `‖w‖ = √(${w.map(v => `${pr(v)}²`).join(' + ')}) = ${fm(n)}. Lề = 2/‖w‖ = ${fm(2 / n)}.`); },
+    () => redo(() => { const w = pick([[3, 4], [4, -3], [5, 12], [6, 8], [1, 1]]), b = ri(-6, 6), x = [ri(-2, 4), ri(-2, 4)], v = w[0] * x[0] + w[1] * x[1] + b, n = Math.hypot(...w); if (!v || !b) return;
+      return num(`Khoảng cách từ điểm (${x.map(v => fm(v)).join('; ')}) tới siêu phẳng ${co(w[0])}x₁ ${sc(w[1])}x₂ ${sg(b)} = 0 là:`, Math.abs(v) / n, [Math.abs(v), Math.abs(v - b) / n, 2 / n, Math.abs(v) / (n * n), Math.abs(v) * n], `|w·x + b| = ${fm(Math.abs(v))}, ‖w‖ = ${fm(n)}. Khoảng cách = ${fm(Math.abs(v))}/${fm(n)} = ${fm(Math.abs(v) / n)}.`); }),
+    () => { const f = pick([-1.5, -.8, -.5, -.2, .2, .3, .5, .7, 1.2, 1.6]), y = pick([1, -1]), v = Math.max(0, 1 - y * f);
+      return num(`SVM lề mềm: điểm có nhãn y = ${y > 0 ? '+1' : '−1'} và f(x) = ${fm(f)}. Biến bù ξ (hinge loss) bằng:`, v, [0, 1 - f, 1 + f, Math.abs(f), 1 + Math.abs(f), 1 - Math.abs(f)].filter(k => k >= 0), `ξ = max(0, 1 − y·f(x)) = max(0, 1 − ${pr(y * f)}) = ${fm(v)}. ${v === 0 ? 'Điểm đúng lớp, ngoài lề.' : v < 1 ? 'Điểm đúng lớp nhưng nằm trong lề.' : 'Điểm bị phân sai lớp.'}`); },
+    () => redo(() => { const m = [ri(-2, 3), ri(-2, 3)], d = pick([[2, 0], [0, 2], [2, 2], [4, 0], [0, 4], [1, 1], [2, -2]]), p = [m[0] + d[0], m[1] + d[1]], q = d[0] ** 2 + d[1] ** 2, w = d.map(v => 2 * v / q), b = 1 - w[0] * p[0] - w[1] * p[1]; if (!b) return; const o = (w, b) => `w = (${fm(w[0])}; ${fm(w[1])}), b = ${fm(b)}`;
+      return [`SVM lề cứng chỉ có hai điểm: x₊ = (${p.map(v => fm(v)).join('; ')}) lớp +1 và x₋ = (${m.map(v => fm(v)).join('; ')}) lớp −1. Nghiệm là:`, [o(w, b), o(w, -b), o(w.map(v => -v), b), o(w.map(v => v * 2), 2 * b)], `w = 2(x₊ − x₋)/‖x₊ − x₋‖² = 2 × (${d.map(v => fm(v)).join('; ')})/${q} = (${w.map(v => fm(v)).join('; ')}). b = 1 − w·x₊ = ${fm(b)}. Thử lại: f(x₊) = 1, f(x₋) = −1.`]; })
+  ],
+  P16: [
+    () => redo(() => { const x = [ri(1, 3), ri(-2, 2)], w = [pick([-.5, .5, 1, .2]), pick([-1, -.5, .5, 1])], b = pick([-1, -.5, .5, 1]), z = w[0] * x[0] + w[1] * x[1] + b; if (Math.abs(z) < .1 || Math.abs(z) > 3.5) return; const a = sig(z);
+      return num(`Nơ-ron sigmoid có w = (${w.map(v => fm(v)).join('; ')}), b = ${fm(b)}, đầu vào x = (${x.map(v => fm(v)).join('; ')}). Đầu ra là:`, a, [z, 1 - a, sig(z - b), Math.tanh(z), a * (1 - a)], `z = ${w.map((v, i) => `${pr(v)} × ${pr(x[i])}`).join(' + ')} ${sg(b)} = ${fm(z)}. σ(${fm(z)}) = ${fm(a)}.`); }),
+    () => { const a = ri(3, 12), b = ri(4, 16), c = ri(2, 10), v = a * b + b + b * c + c;
+      return num(`Mạng truyền thẳng đầy đủ có ${a} đầu vào, một lớp ẩn ${b} nơ-ron và ${c} đầu ra, có bias. Tổng số tham số là:`, v, [a * b + b * c, a * b + b * c + a + b, a * b * c, a * b + b * c + a + b + c, v + 1], `(${a} × ${b} + ${b}) + (${b} × ${c} + ${c}) = ${a * b + b} + ${b * c + c} = ${v}.`); },
+    () => { const n = pick([28, 32, 64, 224]), k = pick([3, 5, 7]), p = pick([0, 1, 2]), s = pick([1, 2]), o = (n, k, p, s) => Math.floor((n - k + 2 * p) / s) + 1, v = o(n, k, p, s);
+      return num(`Ảnh ${n} × ${n} qua lớp tích chập kích thước lọc ${k} × ${k}, padding ${p}, stride ${s}. Mỗi cạnh của đầu ra dài:`, v, [v - 1, o(n, k, p ? 0 : 1, s), o(n, k, p, s === 1 ? 2 : 1), n - k, v + 1], `⌊(${n} − ${k} + 2 × ${p})/${s}⌋ + 1 = ${v}.`); },
+    () => { const a = pick([.6, .7, .8, .3, .4]), y = pick([0, 1]), x = ri(1, 4), w = pick([.1, .2, .5, 1]), lr = pick([.5, 1, 2]), dl = (a - y) * a * (1 - a), v = w - lr * dl * x;
+      return num(`Nơ-ron sigmoid cho đầu ra a = ${fm(a)}, nhãn y = ${y}, hàm mất mát L = ½(a − y)². Trọng số w = ${fm(w)} gắn với đầu vào x = ${x}, η = ${fm(lr)}. Sau một bước cập nhật, w bằng:`, v, [w + lr * dl * x, w - lr * (a - y) * x, w - lr * dl, w - dl * x * lr * 2], `δ = (a − y)·a(1 − a) = ${fm(a - y)} × ${fm(a * (1 - a))} = ${fm(dl, 4)}. w mới = ${fm(w)} − ${fm(lr)} × ${pr(+dl.toFixed(4))} × ${x} = ${fm(v)}.`); },
+    () => redo(() => { const x = [ri(1, 3), ri(1, 3)], A = [pick([1, 2, -1]), pick([1, -1, -2])], B = [pick([-1, -2, 1]), pick([1, 2, -1])], v = [pick([1, 2, 3]), pick([1, 2, -1])], z1 = A[0] * x[0] + A[1] * x[1], z2 = B[0] * x[0] + B[1] * x[1], h1 = Math.max(0, z1), h2 = Math.max(0, z2), y = v[0] * h1 + v[1] * h2; if (z1 * z2 >= 0) return;
+      return num(`Mạng có hai nơ-ron ẩn ReLU, không bias: h₁ = ReLU(${co(A[0])}x₁ ${sc(A[1])}x₂), h₂ = ReLU(${co(B[0])}x₁ ${sc(B[1])}x₂). Đầu ra y = ${co(v[0])}h₁ ${sc(v[1])}h₂. Với x = (${x.join('; ')}), y bằng:`, y, [v[0] * z1 + v[1] * z2, v[0] * Math.abs(z1) + v[1] * Math.abs(z2), h1 + h2 + 1, -y], `z₁ = ${fm(z1)} nên h₁ = ${h1}; z₂ = ${fm(z2)} nên h₂ = ${h2}. y = ${v[0]} × ${h1} ${sg(v[1])} × ${h2} = ${fm(y)}.`); })
+  ],
+  P17: [
+    () => redo(() => { const p = shuffle([...Array(20)].map((_, i) => i + 1)).slice(0, 6).sort((a, b) => a - b), [c, d] = shuffle(p).slice(0, 2).sort((a, b) => a - b), m = (c + d) / 2; if (p.includes(m)) return; const L = p.filter(v => v < m), R = p.filter(v => v > m), o = (a, b) => `${fm(a, 2)} và ${fm(b, 2)}`, r = o(mean(L), mean(R)), w = [];
+      for (let i = 1; i < 6; i++) { const s = o(mean(p.slice(0, i)), mean(p.slice(i))); if (s !== r) w.push(s); } const old = o(c, d); const pool = shuffle(w).slice(0, 2); if (old === r || pool.includes(old)) return; 
+      return [`k-means một chiều, k = 2, dữ liệu: ${p.join('; ')}. Tâm ban đầu là ${c} và ${d}. Sau một vòng lặp, hai tâm mới là (làm tròn 2 chữ số):`, [r, old, ...pool], `Trung điểm hai tâm là ${fm(m)}. Cụm 1: ${L.join(', ')}, trung bình ${fm(mean(L), 2)}. Cụm 2: ${R.join(', ')}, trung bình ${fm(mean(R), 2)}.`]; }),
+    () => { const s = ri(1, 4), A = [s, s + ri(1, 3)], t = A[1] + ri(3, 6), B = [t, t + ri(1, 2), t + ri(3, 5)], D = A.flatMap(a => B.map(b => b - a)), i = ri(0, 2), v = [Math.min(...D), Math.max(...D), mean(D)];
+      return num(`Hai cụm một chiều: C₁ = {${A.join('; ')}} và C₂ = {${B.join('; ')}}. Khoảng cách theo liên kết ${['single', 'complete', 'average'][i]} là:`, v[i], [...v, mean(D) + 1, v[0] + 1], `Các khoảng cách từng cặp: ${D.join(', ')}. Single = ${v[0]} (nhỏ nhất), complete = ${v[1]} (lớn nhất), average = ${fm(v[2])} (trung bình).`); },
+    () => redo(() => { const p = shuffle([...Array(12)].map((_, i) => i + 1)).slice(0, 4).sort((a, b) => a - b), m = mean(p), v = sum(p.map(x => (x - m) ** 2)); if (m % .5) return;
+      return num(`Một cụm k-means gồm các điểm ${p.join('; ')}. SSE của cụm là:`, v, [v / 4, sum(p.map(x => Math.abs(x - m))), Math.sqrt(v), v / 3, sum(p.map(x => x * x))], `Tâm = ${fm(m)}. SSE = ${p.map(x => `${pr(x - m)}²`).join(' + ')} = ${fm(v)}.`); }),
+    () => redo(() => { const a = ri(1, 8), b = ri(1, 10); if (a === b) return; const v = (b - a) / Math.max(a, b);
+      return num(`Một điểm có khoảng cách trung bình tới các điểm cùng cụm là a = ${a}, tới cụm khác gần nhất là b = ${b}. Hệ số silhouette là:`, v, [-v, (b - a) / Math.min(a, b), b - a, (b - a) / (a + b), a / b], `s = (b − a)/max(a, b) = (${b} − ${a})/${Math.max(a, b)} = ${fm(v)}. ${v > 0 ? 'Điểm hợp với cụm của mình.' : 'Giá trị âm: điểm có thể bị gán nhầm cụm.'}`); }),
+    () => redo(() => { const p = shuffle([...Array(18)].map((_, i) => i + 1)).slice(0, 7).sort((a, b) => a - b), e = pick([1, 2, 3]), k = pick([3, 4]), n = p.map(x => p.filter(y => Math.abs(x - y) <= e).length), v = n.filter(c => c >= k).length; if (!v || v === 7) return;
+      return num(`DBSCAN một chiều với ε = ${e}, MinPts = ${k} (tính cả chính điểm đó). Dữ liệu: ${p.join('; ')}. Có bao nhiêu điểm lõi?`, v, [v + 1, v - 1, v + 2, n.filter(c => c - 1 >= k).length], `Số điểm trong bán kính ε (kể cả chính nó) của từng điểm: ${p.map((x, i) => `${x} có ${n[i]}`).join(', ')}. Có ${v} điểm đạt ít nhất ${k}.`); })
+  ]
+};
+
+// Câu bổ sung: nối vào cuối để giữ nguyên mã câu đã lưu trong trình duyệt.
+const MORE = {
+  P1: [
+    ["Theo định nghĩa của Tom Mitchell, một chương trình được gọi là học từ kinh nghiệm E cho tác vụ T nếu:",["Hiệu năng P trên T được cải thiện nhờ E","Chương trình lưu lại được toàn bộ E","Mã nguồn của chương trình tự thay đổi sau mỗi lần nhận E","Thời gian chạy tác vụ T giảm dần theo E"],"Định nghĩa gắn ba thành phần T, E, P: học là khi hiệu năng P trên tác vụ T tăng theo kinh nghiệm E."],
+    ["Gom khách hàng thành các nhóm có hành vi mua giống nhau, không có nhãn cho trước, là bài toán gì?",["Phân cụm","Phân lớp","Hồi quy","Học bán giám sát"],"Không có nhãn và mục tiêu là tìm nhóm tự nhiên trong dữ liệu nên là phân cụm."],
+    ["Chiếu dữ liệu 100 đặc trưng xuống 2 chiều bằng PCA để vẽ biểu đồ. Đây là:",["Giảm chiều không giám sát","Chọn đặc trưng có giám sát","Phân lớp hai lớp","Hồi quy hai đầu ra"],"PCA không dùng nhãn, nó tạo các thành phần mới là tổ hợp tuyến tính của đặc trưng cũ."],
+    ["Một chương trình chơi cờ tự cải thiện nhờ phần thưởng thắng thua sau mỗi ván. Đó là kiểu học nào?",["Học tăng cường","Học có giám sát","Học không giám sát","Học chuyển giao"],"Tác tử không được chỉ nước đi đúng, chỉ nhận phần thưởng và tự điều chỉnh chính sách."],
+    ["Khi xây dựng một hệ thống học máy mới, bước nào cần làm trước tiên?",["Xác định bài toán và tiêu chí đánh giá","Tinh chỉnh siêu tham số của mô hình","Triển khai mô hình cho người dùng","Chọn kiến trúc mạng nhiều tầng nhất"],"Chưa rõ đầu vào, đầu ra và thước đo thành công thì không thể chọn dữ liệu hay mô hình."],
+    ["Lỗi train và lỗi test đều cao và gần bằng nhau. Biện pháp nào hợp lý nhất?",["Dùng mô hình phức tạp hơn","Tăng mạnh hệ số điều chuẩn","Bỏ bớt các đặc trưng đang có","Chỉ thu thập thêm dữ liệu cùng loại"],"Đây là dấu hiệu chưa khớp (bias cao), cần tăng năng lực mô hình hoặc thêm đặc trưng hữu ích."],
+    ["Đường học cho thấy lỗi train thấp, lỗi validation cao nhưng vẫn đang giảm khi thêm mẫu. Nên làm gì?",["Thu thập thêm dữ liệu train","Tăng số tham số mô hình","Giảm hệ số điều chuẩn","Thu nhỏ tập train"],"Variance cao và lỗi validation còn giảm theo số mẫu, nên thêm dữ liệu sẽ giúp ích."],
+    ["Định lý \"No Free Lunch\" nói rằng:",["Không thuật toán nào tốt nhất cho mọi bài toán","Mô hình càng phức tạp thì dự đoán càng chính xác","Mọi bài toán đều cần dữ liệu có nhãn","Dữ liệu nhiều luôn thay được mô hình tốt"],"Tính trung bình trên mọi phân phối dữ liệu có thể, các thuật toán ngang nhau, nên phải chọn theo bài toán."],
+    ["Nguyên tắc dao cạo Occam trong chọn mô hình khuyên điều gì?",["Khớp tương đương thì chọn mô hình đơn giản","Luôn chọn mô hình có lỗi train thấp nhất","Luôn chọn mô hình nhiều tham số nhất","Loại bỏ mọi đặc trưng có tương quan với một đặc trưng khác"],"Giả thuyết đơn giản giải thích dữ liệu ngang nhau thường tổng quát hóa tốt hơn."],
+    ["Khi số đặc trưng tăng rất nhiều mà số mẫu giữ nguyên, hiện tượng \"lời nguyền số chiều\" khiến:",["Dữ liệu trở nên rất thưa trong không gian","Số mẫu cần để học giảm đi nhanh","Khoảng cách giữa các điểm phân biệt rõ hơn","Mô hình ít nguy cơ quá khớp hơn"],"Thể tích không gian tăng theo cấp số mũ nên mẫu thưa dần và khoảng cách giữa các điểm kém phân biệt."],
+    ["Thuộc tính \"thu nhập\" lệch phải rất mạnh, có vài giá trị cực lớn. Phép biến đổi nào thường giúp ích?",["Lấy logarit","One-hot encoding","Đánh số theo bảng chữ cái","Nhân với một hằng số"],"Logarit nén các giá trị lớn, giảm độ lệch. Nhân hằng số không đổi hình dạng phân phối."],
+    ["Một đặc trưng bị thiếu giá trị ở một số mẫu. Cách điền trung bình đúng quy trình là:",["Tính trung bình trên train, dùng cho cả test","Tính trung bình trên toàn bộ dữ liệu","Tính trung bình riêng trên tập test","Điền bằng giá trị nhãn tương ứng của từng mẫu dữ liệu"],"Mọi thống kê tiền xử lý phải học từ tập train để không rò rỉ thông tin từ test."],
+    ["Thử hàng trăm cấu hình và chọn cấu hình tốt nhất dựa trên tập test. Hệ quả là gì?",["Điểm test lạc quan hơn hiệu năng thực tế","Điểm test bi quan hơn hiệu năng thực tế","Lỗi train tăng lên đáng kể","Mô hình chắc chắn bị chưa khớp"],"Tập test đã trở thành tập để chọn mô hình nên không còn là ước lượng khách quan."],
+    ["Dự đoán doanh số ngày mai từ dữ liệu lịch sử theo ngày. Nên chia train/test thế nào?",["Train là quá khứ, test là giai đoạn sau đó","Xáo trộn ngẫu nhiên tất cả các ngày rồi chia theo tỉ lệ","Train là giai đoạn mới, test là giai đoạn cũ","Dùng chung toàn bộ lịch sử cho cả hai tập"],"Chia theo thời gian mô phỏng đúng lúc dùng thật, tránh học từ tương lai."],
+    ["Dữ liệu có nhiều ảnh của cùng một bệnh nhân. Cách chia nào tránh đánh giá quá lạc quan?",["Mỗi bệnh nhân chỉ nằm trong một tập","Chia ngẫu nhiên theo từng ảnh","Mỗi bệnh nhân có ảnh ở cả hai tập","Đưa toàn bộ ảnh rõ nét nhất vào tập test"],"Ảnh cùng bệnh nhân rất giống nhau, nếu nằm ở cả train và test thì mô hình chỉ cần nhớ người."],
+    ["Mô hình đã triển khai giảm dần độ chính xác vì hành vi người dùng thay đổi theo thời gian. Hiện tượng này là:",["Trôi dữ liệu (data drift)","Quá khớp lúc huấn luyện","Tiêu biến gradient","Rò rỉ dữ liệu"],"Phân phối dữ liệu thực tế đã khác lúc train, cần giám sát và huấn luyện lại."],
+    ["Trước khi thử các mô hình phức tạp, vì sao nên dựng một mô hình cơ sở (baseline) đơn giản?",["Để có mốc so sánh cho các mô hình sau","Để thay thế cho việc chia tập test","Để bảo đảm mô hình cuối không quá khớp","Để khỏi phải làm sạch dữ liệu"],"Baseline cho biết một mô hình phức tạp có thực sự đáng công hay không."],
+    ["Phân tích lỗi (error analysis) trong dự án học máy chủ yếu là:",["Xem các mẫu đoán sai để tìm nhóm nguyên nhân","Tính lại lỗi train với nhiều chữ số hơn","Xóa các mẫu đoán sai khỏi tập test rồi tính lại độ đo","Đổi ngẫu nhiên hạt giống rồi chạy lại"],"Nhóm các lỗi theo nguyên nhân giúp biết nên cải thiện dữ liệu, đặc trưng hay mô hình."],
+    ["Mô hình phân biệt (discriminative) khác mô hình sinh (generative) ở chỗ nó:",["Học trực tiếp P(y | x) hoặc biên quyết định","Học phân phối đồng thời P(x, y)","Không cần nhãn khi huấn luyện","Chỉ áp dụng cho đặc trưng rời rạc"],"Mô hình sinh mô tả cách dữ liệu được tạo ra, mô hình phân biệt chỉ lo tách hoặc dự đoán nhãn."],
+    ["Dùng mạng đã huấn luyện trên ImageNet rồi tinh chỉnh cho 500 ảnh y tế. Kỹ thuật này gọi là:",["Học chuyển giao","Học tăng cường","Học chủ động","Học trực tuyến"],"Tri thức học từ tác vụ nguồn nhiều dữ liệu được tái sử dụng cho tác vụ đích ít dữ liệu."]
+  ],
+  P2: [
+    ["Bộ phân lớp có TP = 40, FP = 10, FN = 20, TN = 30. Precision bằng bao nhiêu?",["0,80","0,67","0,70","0,75"],"Precision = TP/(TP + FP) = 40/50 = 0,80."],
+    ["Cho TP = 30, FP = 20, FN = 10, TN = 40. Accuracy bằng bao nhiêu?",["0,70","0,60","0,75","0,67"],"Accuracy = (TP + TN)/tổng = 70/100 = 0,70."],
+    ["Precision = 0,5 và Recall = 1,0 thì F1 bằng:",["2/3","0,75","0,5","1/3"],"F1 = 2 × 0,5 × 1/(0,5 + 1) = 2/3."],
+    ["Specificity (độ đặc hiệu) được tính bằng công thức nào?",["TN/(TN + FP)","TN/(TN + FN)","TP/(TP + FN)","FP/(FP + TN)"],"Specificity là tỉ lệ mẫu âm thật được đoán đúng là âm."],
+    ["FPR bằng 0,2 thì độ đặc hiệu (TNR) bằng:",["0,8","0,2","1,2","0,5"],"TNR = 1 − FPR = 0,8."],
+    ["Bộ lọc thư rác không được để thư quan trọng bị chuyển nhầm vào hộp rác (lớp dương là thư rác). Nên ưu tiên:",["Precision cao","Recall cao","FPR cao","FN thấp"],"Thư quan trọng bị coi là rác chính là FP, và Precision cao nghĩa là ít FP trong số thư bị lọc."],
+    ["Một bộ phân lớp cho điểm số hoàn toàn ngẫu nhiên có AUC-ROC xấp xỉ:",["0,5","0","1","0,25"],"Đường ROC khi đó gần đường chéo, diện tích dưới nó là 0,5."],
+    ["AUC-ROC của một mô hình có thể diễn giải là:",["Xác suất mẫu dương có điểm cao hơn mẫu âm","Tỉ lệ mẫu được phân lớp đúng ở ngưỡng 0,5","Giá trị Precision trung bình ở mọi ngưỡng","Xác suất một mẫu thuộc về lớp dương"],"AUC bằng xác suất một mẫu dương ngẫu nhiên được xếp trên một mẫu âm ngẫu nhiên."],
+    ["Khi lớp dương rất hiếm, đường cong nào thường phản ánh rõ hơn chất lượng phát hiện lớp dương?",["Precision-Recall","ROC","Loss theo epoch","Accuracy theo ngưỡng"],"FPR trong ROC nhỏ vì TN quá nhiều, còn Precision phản ứng trực tiếp với số FP."],
+    ["Hạ ngưỡng phân lớp xuống gần 0 (mọi mẫu đều được đoán dương) thì:",["Recall bằng 1 và FPR bằng 1","Recall bằng 1 và FPR bằng 0","Recall bằng 0 và FPR bằng 0","Recall bằng 0 và FPR bằng 1"],"Không còn FN nên Recall = 1, nhưng mọi mẫu âm đều thành FP nên FPR = 1."],
+    ["Giá trị thực là 2, 4, 6 và dự đoán là 3, 4, 4. MAE bằng bao nhiêu?",["1","5/3","3","1/3"],"Sai số tuyệt đối là 1, 0, 2, trung bình bằng 1."],
+    ["Hai dự đoán có sai số lần lượt là 3 và 4. RMSE bằng:",["√12,5","3,5","12,5","5"],"RMSE = √((9 + 16)/2) = √12,5 ≈ 3,54."],
+    ["Hệ số xác định R² = 0 có nghĩa là mô hình:",["Không tốt hơn việc luôn đoán trung bình y","Dự đoán đúng tuyệt đối mọi mẫu","Luôn dự đoán giá trị bằng 0","Có tổng bình phương sai số bằng 0"],"R² = 1 − SSE/SST, bằng 0 khi SSE bằng đúng SST của mô hình đoán trung bình."],
+    ["Đánh giá trên tập test, R² của một mô hình hồi quy có thể âm không?",["Có, khi tệ hơn việc đoán trung bình","Không, vì R² là một số bình phương","Không, vì R² luôn nằm trong [0, 1]","Có, khi mọi dự đoán đều chính xác"],"R² = 1 − SSE/SST, nếu SSE lớn hơn SST thì R² âm."],
+    ["Bài toán 3 lớp, trong đó có một lớp hiếm. Macro-F1 được tính thế nào?",["Trung bình cộng F1 của từng lớp","Trung bình F1 theo số mẫu mỗi lớp","Gộp TP, FP, FN rồi tính một F1","Lấy F1 của lớp đông mẫu nhất"],"Macro coi các lớp ngang nhau nên lớp hiếm có ảnh hưởng bằng lớp đông."],
+    ["Nhược điểm chính của leave-one-out cross-validation so với 5-fold là:",["Tốn chi phí tính toán hơn nhiều","Để lại quá ít dữ liệu để train","Phụ thuộc mạnh vào cách chia ngẫu nhiên","Bỏ sót một số mẫu không được test"],"Với n mẫu phải huấn luyện n lần, trong khi mỗi lần vẫn dùng n − 1 mẫu để train."],
+    ["Nested cross-validation được dùng để:",["Vừa chọn siêu tham số vừa ước lượng khách quan","Tăng số mẫu dùng để huấn luyện mô hình","Giảm số lần phải huấn luyện mô hình","Cân bằng lại tỉ lệ giữa các lớp"],"Vòng trong chọn siêu tham số, vòng ngoài đánh giá trên dữ liệu chưa tham gia việc chọn."],
+    ["Khi kết hợp oversampling với cross-validation, cách làm đúng là:",["Chỉ oversample phần train của mỗi fold","Oversample toàn bộ rồi mới chia fold","Chỉ oversample phần test của mỗi fold","Oversample cả phần train và phần test"],"Nếu nhân bản trước khi chia, bản sao của cùng một mẫu lọt vào cả train và test."],
+    ["Bootstrap tạo tập huấn luyện bằng cách nào?",["Lấy mẫu có hoàn lại từ dữ liệu gốc","Lấy mẫu không hoàn lại một nửa dữ liệu","Chia dữ liệu thành k phần rời nhau","Sinh thêm mẫu từ phân phối đều"],"Mỗi tập bootstrap thường có cỡ bằng dữ liệu gốc, có mẫu lặp và có mẫu bị bỏ ra."],
+    ["Đại lượng Precision trả lời câu hỏi nào?",["Trong số mẫu đoán dương, bao nhiêu là đúng","Trong số mẫu dương thật, bao nhiêu được tìm ra","Trong số mẫu âm thật, bao nhiêu bị báo nhầm","Trong tổng số mẫu, bao nhiêu được đoán đúng"],"Precision có mẫu số là số mẫu được đoán dương, TP + FP."]
+  ],
+  P3: [
+    ["Hàm f(w) = w², w = 3, tốc độ học 0,1. Sau một bước gradient descent, w bằng:",["2,4","3,6","2,7","0,6"],"Gradient là 2w = 6, w mới = 3 − 0,1 × 6 = 2,4."],
+    ["Tốc độ học quá nhỏ thường gây ra điều gì?",["Loss giảm nhưng rất chậm","Loss tăng nhanh tới vô cùng","Mô hình quá khớp ngay lập tức","Gradient đổi dấu ở mỗi bước"],"Mỗi bước chỉ dịch một đoạn rất ngắn nên cần rất nhiều bước mới tới gần nghiệm."],
+    ["Momentum giúp ích gì khi mặt loss có dạng thung lũng hẹp?",["Giảm dao động ngang, tăng tốc dọc thung lũng","Biến một hàm mất mát không lồi thành hàm mất mát lồi","Loại bỏ nhu cầu chọn tốc độ học","Bảo đảm tìm được cực tiểu toàn cục"],"Cộng dồn gradient làm các thành phần đổi dấu triệt tiêu, còn thành phần cùng hướng được tích lũy."],
+    ["Ưu điểm của mini-batch so với cập nhật từng mẫu một (SGD thuần) là:",["Gradient ít nhiễu hơn, tận dụng tính song song","Gradient luôn chính xác bằng gradient trên toàn bộ dữ liệu","Không cần xáo trộn dữ liệu giữa các epoch","Luôn thoát được mọi điểm yên ngựa"],"Trung bình nhiều mẫu giảm phương sai của gradient và tính được bằng phép toán ma trận."],
+    ["Có 600 mẫu, batch size 50, huấn luyện 10 epoch. Tổng số bước cập nhật là:",["120","12","500","6.000"],"Mỗi epoch có 600/50 = 12 bước, 10 epoch là 120 bước."],
+    ["Điểm yên ngựa (saddle point) là điểm mà:",["Gradient bằng 0 nhưng không phải cực trị","Gradient đạt độ lớn cực đại","Hàm đạt giá trị nhỏ nhất toàn cục","Hàm số không có đạo hàm"],"Tại đó hàm cong lên theo hướng này và cong xuống theo hướng khác."],
+    ["Tại điểm có gradient bằng 0, Hessian xác định dương cho biết đó là:",["Cực tiểu địa phương","Cực đại địa phương","Điểm yên ngựa","Điểm không xác định loại"],"Hàm cong lên theo mọi hướng quanh điểm đó."],
+    ["Vì sao nên chuẩn hóa đặc trưng trước khi chạy gradient descent?",["Đường đồng mức bớt méo, hội tụ nhanh hơn","Hàm mất mát không lồi trở thành lồi","Số mẫu huấn luyện hiệu dụng được tăng lên nhiều lần","Không còn cần tính gradient nữa"],"Các đặc trưng cùng thang đo giúp một tốc độ học phù hợp cho mọi chiều."],
+    ["Lịch giảm dần tốc độ học (learning rate decay) nhằm:",["Bước lớn lúc đầu, tinh chỉnh kỹ về sau","Bước nhỏ lúc đầu, dao động mạnh về sau","Giữ độ dài mọi bước cập nhật bằng nhau","Tăng kích thước batch theo thời gian"],"Giảm tốc độ học về sau giúp bớt dao động quanh cực tiểu, nhất là với SGD."],
+    ["AdaGrad có hạn chế nào khi huấn luyện lâu?",["Tốc độ học hiệu dụng giảm dần về gần 0","Tốc độ học hiệu dụng tăng không giới hạn","Cần tính ma trận Hessian đầy đủ","Chỉ dùng được với dữ liệu dày đặc"],"AdaGrad cộng dồn bình phương gradient ở mẫu số nên mẫu số chỉ tăng."],
+    ["RMSProp khắc phục AdaGrad bằng cách nào?",["Dùng trung bình trượt của bình phương gradient","Cộng dồn toàn bộ bình phương gradient từ bước đầu tiên","Thay gradient bằng dấu của hàm mất mát","Tăng batch size sau mỗi epoch"],"Trung bình trượt mũ quên dần quá khứ nên mẫu số không tăng mãi."],
+    ["Nhược điểm chính của phương pháp Newton khi số tham số d rất lớn là:",["Lưu và giải hệ với Hessian quá tốn kém","Chỉ hội tụ tuyến tính khi gần nghiệm","Cần chọn hệ số momentum rất cẩn thận","Không dùng được cho hàm bậc hai"],"Hessian có d × d phần tử và giải hệ tuyến tính tốn cỡ d³."],
+    ["Với hàm bậc hai lồi chặt, phương pháp Newton đầy đủ bước cần mấy bước để tới cực tiểu?",["Một bước","Đúng d² bước","Vô số bước","Tùy tốc độ học"],"Xấp xỉ bậc hai trùng với chính hàm đó nên bước Newton nhảy thẳng tới nghiệm."],
+    ["Coordinate descent tối ưu hàm mục tiêu theo cách nào?",["Mỗi lần tối ưu một biến, giữ các biến khác","Mỗi lần cập nhật mọi biến theo gradient","Chọn ngẫu nhiên điểm và giữ điểm tốt nhất","Lai ghép nhiều bộ tham số với nhau"],"Bài toán nhiều chiều được tách thành chuỗi bài toán một chiều, hay dùng cho LASSO."],
+    ["Phương pháp nhân tử Lagrange được dùng cho loại bài toán nào?",["Tối ưu có ràng buộc","Chia tập cross-validation","Giảm số chiều bằng phép chiếu ngẫu nhiên","Sinh thêm dữ liệu huấn luyện"],"Nhân tử Lagrange đưa ràng buộc vào hàm mục tiêu, ví dụ khi giải bài toán đối ngẫu của SVM."],
+    ["Kỹ thuật cắt gradient (gradient clipping) chủ yếu để xử lý:",["Bùng nổ gradient","Tiêu biến gradient","Dữ liệu mất cân bằng","Thiếu nhãn huấn luyện"],"Giới hạn độ lớn gradient để một bước cập nhật không nhảy quá xa."],
+    ["Dừng sớm (early stopping) thường dựa vào dấu hiệu nào?",["Loss validation không còn giảm nữa","Loss train bắt đầu giảm chậm","Gradient của một batch khác 0","Loss test đạt giá trị nhỏ nhất"],"Theo dõi validation để dừng trước khi quá khớp, không được dùng tập test để quyết định."],
+    ["Khi dùng SGD, đường loss theo từng bước thường:",["Dao động nhưng có xu hướng giảm","Giảm đơn điệu tuyệt đối ở mọi bước","Giữ nguyên trong suốt một epoch","Tăng đều cho đến khi hội tụ"],"Gradient từ vài mẫu chỉ là ước lượng nhiễu nên một số bước làm loss toàn cục tăng nhẹ."],
+    ["Backpropagation thực chất là gì?",["Cách tính gradient bằng quy tắc chuỗi","Một thuật toán tự động chọn siêu tham số","Cách khởi tạo trọng số của mạng","Một hàm mất mát cho phân lớp"],"Lan truyền ngược chỉ tính gradient, việc cập nhật trọng số do bộ tối ưu như SGD hay Adam làm."],
+    ["Hiệu chỉnh độ lệch (bias correction) trong Adam cần thiết vì:",["Các trung bình trượt khởi tạo bằng 0","Gradient của mini-batch luôn âm","Trọng số ban đầu luôn quá lớn","Tốc độ học tăng dần theo epoch"],"Khởi tạo bằng 0 làm ước lượng moment ở các bước đầu bị kéo về 0."]
+  ],
+  P4: [
+    ["Hồi quy tuyến tính theo bình phương tối thiểu cực tiểu đại lượng nào?",["Tổng bình phương các phần dư","Tổng các phần dư có dấu","Số mẫu bị dự đoán sai","Khoảng cách vuông góc lớn nhất"],"OLS đo sai số theo phương trục y rồi bình phương và cộng lại."],
+    ["Mô hình y = 2x + 5. Khi x tăng thêm 3 đơn vị thì y dự đoán tăng:",["6","11","3","5"],"Độ tăng bằng hệ số góc nhân độ tăng của x: 2 × 3 = 6."],
+    ["Khi có hệ số chặn, đường hồi quy OLS một biến luôn đi qua điểm nào?",["Điểm trung bình (x̄, ȳ)","Gốc tọa độ (0, 0)","Điểm dữ liệu đầu tiên","Điểm trung vị của y"],"Vì w0 = ȳ − w1·x̄ nên thay x = x̄ được đúng ȳ."],
+    ["Giả sử nhiễu có phân phối chuẩn, phương sai không đổi và độc lập. Ước lượng ML của w trùng với:",["Nghiệm bình phương tối thiểu","Nghiệm sai số tuyệt đối nhỏ nhất","Nghiệm LASSO với λ lớn","Nghiệm của SVM lề mềm"],"Log likelihood Gauss bằng hằng số trừ tổng bình phương phần dư nhân một hệ số dương."],
+    ["Về mặt Bayes, Ridge tương ứng với ước lượng MAP dùng tiên nghiệm nào cho w?",["Gauss tâm 0","Laplace tâm 0","Đều trên mọi số thực","Bernoulli"],"Log của tiên nghiệm Gauss cho số hạng phạt tỉ lệ với ||w||²."],
+    ["Dùng đặc trưng x, x², x³ trong hồi quy tuyến tính thì mô hình:",["Vẫn tuyến tính theo tham số w","Không còn giải được bằng OLS","Trở thành hồi quy logistic","Luôn có đồ thị là đường thẳng theo x"],"Đường dự đoán cong theo x nhưng là tổ hợp tuyến tính của các hệ số."],
+    ["Đa cộng tuyến mạnh giữa các đặc trưng gây hậu quả gì cho OLS?",["Hệ số ước lượng không ổn định","Phần dư luôn bằng đúng 0","Mô hình không dự đoán được lớp","Hệ số chặn luôn bằng 0"],"XᵀX gần suy biến nên thay đổi nhỏ trong dữ liệu làm hệ số đổi rất lớn."],
+    ["Khi λ trong LASSO tiến tới rất lớn, các hệ số (không tính hệ số chặn) sẽ:",["Bằng 0 hết","Bằng nghiệm OLS","Tăng tới vô cùng","Bằng 1 hết"],"Số hạng phạt lấn át nên nghiệm tốt nhất là đưa mọi hệ số về 0."],
+    ["Vì sao nên chuẩn hóa đặc trưng trước khi dùng Ridge hoặc LASSO?",["Mức phạt phụ thuộc thang đo đặc trưng","Nếu không thì không tính được dự đoán","Để biến đổi nhãn y thành xác suất","Để loại hết ngoại lai khỏi dữ liệu"],"Đổi đơn vị của một đặc trưng làm hệ số đổi độ lớn, nên bị phạt khác đi."],
+    ["Một điểm ngoại lai có y rất lớn ảnh hưởng thế nào tới hồi quy OLS?",["Kéo đường hồi quy lệch mạnh về phía nó","Không ảnh hưởng vì chỉ là một điểm","Chỉ làm thay đổi thứ tự các mẫu","Làm XᵀX không còn khả nghịch"],"Sai số bị bình phương nên điểm có phần dư lớn chi phối hàm mất mát."],
+    ["Hàm sigmoid σ(z) cho giá trị trong khoảng nào?",["(0, 1)","(−1, 1)","(0, +∞)","Mọi số thực"],"σ(z) = 1/(1 + e^(−z)) tiến tới 0 khi z rất âm và tới 1 khi z rất dương."],
+    ["Trong hồi quy logistic, đại lượng nào tuyến tính theo x?",["Log-odds ln(p/(1 − p))","Xác suất p","Tỉ số odds p/(1 − p)","Hàm mất mát"],"Logit của p bằng wᵀx + b."],
+    ["Trong hồi quy logistic có w1 = ln 2. Tăng x1 thêm 1 (giữ nguyên biến khác) thì odds:",["Nhân đôi","Tăng thêm 2","Giảm một nửa","Tăng thêm ln 2"],"Odds = e^(wᵀx + b) nên được nhân với e^(ln 2) = 2."],
+    ["Một mẫu có xác suất dự đoán p = 0,8. Odds của lớp dương bằng:",["4","0,8","0,25","1,6"],"Odds = p/(1 − p) = 0,8/0,2 = 4."],
+    ["Mẫu có nhãn thật y = 1, mô hình logistic dự đoán p gần 0. Cross-entropy của mẫu đó:",["Rất lớn","Gần bằng 0","Bằng đúng 1","Là số âm"],"Loss là −ln p, tiến tới vô cùng khi p tiến tới 0."],
+    ["Với dữ liệu tách được tuyến tính hoàn toàn, hồi quy logistic không điều chuẩn có xu hướng:",["Đẩy độ lớn của w tăng không giới hạn","Đưa mọi trọng số w về đúng bằng 0","Dự đoán mọi mẫu với xác suất 0,5","Cho nghiệm dạng đóng duy nhất"],"Phóng to w làm xác suất các mẫu đúng lớp tiến sát 1 và loss tiếp tục giảm."],
+    ["Muốn dùng hồi quy logistic (softmax) cho 5 lớp loại trừ nhau, đầu ra gồm:",["5 xác suất có tổng bằng 1","5 xác suất độc lập, tổng tùy ý","1 số thực từ 1 đến 5","2 xác suất có tổng bằng 1"],"Softmax chuẩn hóa 5 điểm số tuyến tính thành một phân phối xác suất."],
+    ["Muốn hồi quy logistic tạo được biên quyết định hình tròn, cách đơn giản là:",["Thêm các đặc trưng bình phương của đầu vào","Đổi ngưỡng từ 0,5 sang giá trị khác","Tăng hệ số điều chuẩn L2","Chạy thêm nhiều epoch hơn"],"Biên vẫn tuyến tính trong không gian đặc trưng mới nhưng cong trong không gian gốc."],
+    ["Vì sao hồi quy logistic thường không dùng bình phương sai số làm loss?",["Với sigmoid, loss đó không lồi theo w","Loss đó luôn nhận giá trị âm","Loss đó không có đạo hàm theo w","Loss đó chỉ dùng được cho ba lớp"],"Ghép MSE với sigmoid tạo mặt loss không lồi và gradient dễ bão hòa."],
+    ["Elastic Net là phương pháp điều chuẩn như thế nào?",["Kết hợp cả số hạng phạt L1 và L2","Chỉ phạt hệ số lớn nhất của mô hình","Thay bình phương sai số bằng hinge loss","Bỏ ngẫu nhiên đặc trưng ở mỗi bước"],"Elastic Net vừa chọn đặc trưng nhờ L1, vừa ổn định hơn với đặc trưng tương quan nhờ L2."]
+  ],
+  P5: [
+    ["Naive Bayes chọn lớp c sao cho đại lượng nào lớn nhất?",["P(c) × tích các P(xi | c)","P(c) × tổng các P(xi | c)","Tích các P(c | xi)","P(x) × tích các P(xi)"],"Theo định lý Bayes với giả định độc lập có điều kiện, bỏ mẫu số P(x) chung."],
+    ["Vì sao có thể bỏ P(x) khi so sánh các lớp?",["P(x) như nhau với mọi lớp","P(x) luôn bằng 1","P(x) luôn bằng 0,5","P(x) trùng với P(c)"],"P(x) không phụ thuộc c nên không đổi thứ tự các lớp."],
+    ["Một bệnh có tỉ lệ 1%. Xét nghiệm có độ nhạy 99%, tỉ lệ dương tính giả 1%. Người dương tính mắc bệnh với xác suất khoảng:",["50%","99%","1%","90%"],"0,01 × 0,99 / (0,01 × 0,99 + 0,99 × 0,01) = 0,5."],
+    ["Trong 10 thư rác có 3 thư chứa từ \"free\". Ước lượng ML của P(free | rác) theo mô hình Bernoulli là:",["0,3","0,7","1/3","1/4"],"Tỉ lệ thư rác chứa từ đó là 3/10."],
+    ["Thuộc tính có 3 giá trị. Trong 7 mẫu lớp c, giá trị v không xuất hiện. Làm trơn Laplace (cộng 1) cho P(v | c) =",["1/10","1/8","0","1/3"],"(0 + 1)/(7 + 3) = 1/10."],
+    ["Lớp \"có\" có P(c) = 0,6 và tích likelihood 0,02. Lớp \"không\" có P(c) = 0,4 và tích likelihood 0,05. Kết luận:",["Chọn \"không\" vì 0,020 lớn hơn 0,012","Chọn \"có\" vì tiên nghiệm lớn hơn","Chọn \"có\" vì 0,62 lớn hơn 0,45","Hai lớp có điểm số bằng nhau"],"Điểm \"có\" là 0,6 × 0,02 = 0,012, điểm \"không\" là 0,4 × 0,05 = 0,020."],
+    ["Điểm P(c)P(x | c) của hai lớp là 0,03 và 0,01. Xác suất hậu nghiệm của lớp thứ nhất là:",["0,75","0,03","0,67","0,25"],"Chuẩn hóa: 0,03/(0,03 + 0,01) = 0,75."],
+    ["Gaussian naive Bayes cần ước lượng gì cho mỗi cặp (đặc trưng, lớp)?",["Trung bình và phương sai","Trung vị và giá trị lớn nhất","Số lần xuất hiện của từ","Trọng số và độ lệch nơ-ron"],"Mỗi đặc trưng liên tục trong mỗi lớp được mô hình hóa bằng một phân phối chuẩn."],
+    ["Đặc trưng liên tục khi biết lớp có hai đỉnh rõ rệt. Gaussian naive Bayes sẽ:",["Mô tả kém phân phối của đặc trưng đó","Tự động tách lớp đó thành hai lớp con riêng biệt","Báo lỗi và dừng việc huấn luyện","Bỏ qua đặc trưng đó khi dự đoán"],"Một phân phối chuẩn chỉ có một đỉnh, có thể rời rạc hóa hoặc dùng ước lượng mật độ khác."],
+    ["Với Gaussian, giá trị mật độ p(xi | c) tính ra bằng 2,5. Điều này:",["Hợp lệ, vì mật độ có thể lớn hơn 1","Sai, vì xác suất không được quá 1","Chỉ xảy ra khi phương sai rất lớn","Nghĩa là phải làm trơn Laplace"],"Mật độ xác suất không phải xác suất, khi phương sai nhỏ đỉnh có thể rất cao."],
+    ["Bernoulli naive Bayes khác Multinomial ở điểm nào khi một từ vắng mặt trong văn bản?",["Vắng mặt cũng được tính vào likelihood","Vắng mặt luôn làm xác suất bằng 0","Vắng mặt được coi là giá trị bị thiếu và bỏ qua","Vắng mặt làm thay đổi tiên nghiệm"],"Bernoulli nhân thêm 1 − P(từ | c) cho mỗi từ không xuất hiện."],
+    ["Ước lượng tiên nghiệm P(c) thông thường bằng:",["Tỉ lệ mẫu train thuộc lớp c","Tỉ lệ đặc trưng xuất hiện ở lớp c","Nghịch đảo số đặc trưng","Số mẫu test thuộc lớp c"],"P(c) = Nc/N, đếm trên tập huấn luyện."],
+    ["Khi tiên nghiệm của mọi lớp bằng nhau, quyết định MAP:",["Trùng với quyết định ML","Luôn chọn lớp đầu tiên","Không còn phụ thuộc dữ liệu","Trở thành quyết định ngẫu nhiên"],"Nhân cùng một hằng số P(c) không đổi lớp có likelihood lớn nhất."],
+    ["Trong Multinomial naive Bayes có làm trơn cộng 1, mẫu số của P(w | c) là:",["Tổng số từ lớp c cộng cỡ từ vựng","Số văn bản lớp c cộng số lớp","Tổng số từ mọi lớp cộng 1","Cỡ từ vựng nhân số văn bản lớp c"],"Mỗi từ trong từ vựng được cộng thêm 1 lần đếm, nên tổng tăng đúng bằng cỡ từ vựng."],
+    ["Tăng hệ số làm trơn α lên rất lớn thì P(từ | c) có xu hướng:",["Tiến về phân phối đều trên từ vựng","Tiến về tần suất quan sát được","Dồn hết vào từ phổ biến nhất","Tiến về 0 cho mọi từ"],"Số đếm thật trở nên không đáng kể so với α cộng cho mọi từ."],
+    ["Giả định độc lập thường sai trong thực tế, nhưng naive Bayes vẫn phân lớp tốt vì:",["Chỉ cần xếp đúng lớp có điểm cao nhất","Nó tự học được mọi tương quan giữa các đặc trưng","Xác suất ước lượng của nó luôn chính xác","Nó dùng gradient descent để sửa sai"],"Xác suất có thể lệch nhiều nhưng thứ tự giữa các lớp vẫn thường đúng."],
+    ["Một nhược điểm của xác suất hậu nghiệm do naive Bayes đưa ra khi đặc trưng tương quan là:",["Thường quá tự tin, gần 0 hoặc 1","Luôn bằng tiên nghiệm của lớp","Có tổng các lớp lớn hơn 1 sau chuẩn hóa","Luôn gần 0,5 ở mọi mẫu"],"Bằng chứng trùng lặp được nhân nhiều lần nên đẩy hậu nghiệm về hai đầu."],
+    ["Vì sao naive Bayes cần ít dữ liệu hơn việc ước lượng đầy đủ P(x1, ..., xd | c)?",["Số tham số chỉ tăng tuyến tính theo d","Số tham số hoàn toàn không phụ thuộc vào số lớp","Nó không cần ước lượng tham số nào","Nó chỉ dùng một đặc trưng tốt nhất"],"Giả định độc lập thay bảng đồng thời cỡ lũy thừa của d bằng d phân phối một chiều."],
+    ["Khi dự đoán, một giá trị đặc trưng bị thiếu. Naive Bayes có thể xử lý bằng cách:",["Bỏ thừa số của đặc trưng đó khỏi tích","Gán xác suất thừa số đó bằng 0","Loại bỏ lớp có tiên nghiệm nhỏ nhất","Huấn luyện lại toàn bộ mô hình bằng gradient descent"],"Do độc lập có điều kiện, lấy tổng theo biến thiếu cho giá trị 1 nên chỉ cần bỏ thừa số."],
+    ["Naive Bayes dễ cập nhật khi có thêm dữ liệu mới vì:",["Chỉ cần cộng dồn các số đếm","Phải lưu lại toàn bộ dữ liệu cũ","Nghiệm cần giải lại ma trận nghịch đảo","Không phụ thuộc vào dữ liệu huấn luyện"],"Tham số là các tỉ lệ đếm nên cập nhật tăng dần rất rẻ."]
+  ],
+  P6: [
+    ["Khoảng cách Manhattan giữa A(1, 2) và B(4, 6) là:",["7","5","25","4"],"|4 − 1| + |6 − 2| = 3 + 4 = 7. Giá trị 5 là khoảng cách Euclid."],
+    ["Khoảng cách Minkowski bậc p = 2 chính là khoảng cách nào?",["Euclid","Manhattan","Chebyshev","Hamming"],"p = 1 cho Manhattan, p = 2 cho Euclid, p tiến tới vô cùng cho Chebyshev."],
+    ["Dữ liệu gồm toàn thuộc tính phân loại đã biểu diễn thành chuỗi giá trị. Độ đo tự nhiên cho kNN là:",["Khoảng cách Hamming","Khoảng cách Euclid trên mã số","Khoảng cách Mahalanobis","Hiệu hai nhãn"],"Hamming đếm số thuộc tính khác nhau, không áp đặt thứ tự giữa các giá trị."],
+    ["Với văn bản dạng túi từ có độ dài rất khác nhau, kNN thường dùng độ đo:",["Độ tương tự cosine","Khoảng cách Euclid thô","Khoảng cách Hamming trên độ dài","Hiệu số từ của hai văn bản"],"Cosine chỉ xét góc giữa hai vectơ nên ít bị độ dài văn bản chi phối."],
+    ["Trong bài toán phân lớp hai lớp, vì sao thường chọn k lẻ?",["Tránh số phiếu hai lớp bằng nhau","Giảm thời gian tính khoảng cách","Đảm bảo lỗi train bằng 0","Tránh phải chuẩn hóa dữ liệu"],"Với hai lớp và k lẻ, không thể xảy ra hòa phiếu."],
+    ["Trong kNN có trọng số theo khoảng cách, láng giềng ở gần hơn:",["Có phiếu bầu nặng hơn","Có phiếu bầu nhẹ hơn","Bị loại khỏi tập k láng giềng","Có phiếu bằng đúng láng giềng xa"],"Trọng số thường là 1/d hoặc 1/d², giảm khi khoảng cách tăng."],
+    ["Cách phù hợp để chọn k là:",["Dùng cross-validation trên tập train","Chọn k có lỗi trên tập train nhỏ nhất","Chọn k có lỗi trên tập test nhỏ nhất","Luôn lấy k bằng số lớp"],"Lỗi train luôn ưu ái k = 1, còn chọn theo test gây rò rỉ dữ liệu."],
+    ["Dữ liệu train không có hai điểm nào trùng nhau. Lỗi train của 1-NN bằng:",["0","0,5","Tỉ lệ lớp thiểu số","1"],"Láng giềng gần nhất của mỗi điểm train là chính nó."],
+    ["Khoảng cách Chebyshev giữa A(1, 2) và B(4, 6) là:",["4","3","7","5"],"Chebyshev lấy chênh lệch lớn nhất theo từng chiều: max(3, 4) = 4."],
+    ["Cấu trúc dữ liệu nào giúp tăng tốc tìm láng giềng khi số chiều thấp?",["k-d tree","Bảng tần suất từ","Ma trận nhầm lẫn","Dendrogram"],"k-d tree chia không gian để bỏ qua nhiều vùng không thể chứa láng giềng gần hơn."],
+    ["Tìm láng giềng vét cạn cho một truy vấn, với n mẫu d chiều, tốn cỡ:",["O(nd)","O(d)","O(n²d)","O(log n)"],"Phải tính khoảng cách tới cả n mẫu, mỗi lần tốn O(d)."],
+    ["Trong kỹ thuật \"condensed nearest neighbor\", mục đích chính là:",["Giữ một tập con mẫu train đủ để phân lớp","Tăng số chiều của dữ liệu","Sinh thêm mẫu cho lớp thiểu số","Học trọng số bằng gradient"],"Bỏ bớt các mẫu thừa giúp giảm bộ nhớ và thời gian dự đoán."],
+    ["Thêm nhiều đặc trưng không liên quan vào dữ liệu thì kNN thường:",["Giảm độ chính xác","Tăng độ chính xác","Không bị ảnh hưởng","Tự bỏ qua các đặc trưng đó"],"Đặc trưng nhiễu vẫn được cộng vào khoảng cách và làm lệch việc chọn láng giềng."],
+    ["Dữ liệu mất cân bằng nặng, k lớn. Rủi ro của kNN bỏ phiếu đều là:",["Lớp đa số lấn át lớp thiểu số","Lớp thiểu số lấn át lớp đa số","Không tính được khoảng cách","Lỗi train luôn bằng 0"],"Trong vùng láng giềng rộng, số mẫu lớp đa số dễ chiếm ưu thế."],
+    ["Chuẩn hóa min-max đưa một đặc trưng về [0, 1]. Nhược điểm khi có ngoại lai là:",["Các giá trị bình thường bị dồn vào khoảng hẹp","Thứ tự các giá trị bị đảo ngược","Giá trị trung bình luôn thành 0","Đặc trưng biến thành biến phân loại"],"Ngoại lai quyết định min hoặc max nên phần còn lại bị nén."],
+    ["Trong kNN có k = 5, ba láng giềng thuộc lớp A, hai thuộc lớp B. Ước lượng P(A | x) bỏ phiếu đều là:",["0,6","0,4","1,5","0,5"],"Tỉ lệ láng giềng thuộc A là 3/5 = 0,6."],
+    ["Trong hồi quy kNN, khi x nằm rất xa ngoài vùng dữ liệu train, dự đoán sẽ:",["Gần như cố định theo các điểm ở rìa","Tiếp tục tăng theo xu hướng tuyến tính","Luôn bằng 0","Tiến ra vô cùng"],"kNN chỉ lấy trung bình nhãn của các điểm gần nhất nên không ngoại suy được."],
+    ["Khoảng cách Mahalanobis khác Euclid ở chỗ:",["Có tính đến hiệp phương sai của dữ liệu","Chỉ dùng cho thuộc tính nhị phân","Chỉ xét chiều có chênh lệch lớn nhất","Bỏ qua thang đo bằng cách đếm dấu"],"Nó dùng nghịch đảo ma trận hiệp phương sai để xét thang đo và tương quan."],
+    ["Với k = 1 và không có điểm trùng, mỗi điểm train tạo một vùng ảnh hưởng. Cách chia không gian này gọi là:",["Biểu đồ Voronoi","Dendrogram","Đường cong ROC","Đồ thị phân tán"],"Mỗi ô Voronoi gồm các điểm gần một mẫu train hơn mọi mẫu khác."],
+    ["Cách nào giúp giảm chi phí dự đoán của kNN trên dữ liệu rất lớn?",["Tìm láng giềng gần đúng","Tăng số chiều đặc trưng","Tăng k lên thật lớn","Bỏ bước chuẩn hóa"],"Thuật toán tìm gần đúng như HNSW hay LSH đánh đổi chút chính xác lấy tốc độ."]
+  ],
+  P7: [
+    ["Entropy của một nút chỉ chứa mẫu thuộc một lớp bằng:",["0","1","0,5","−1"],"Không còn bất định nên entropy bằng 0."],
+    ["Chỉ số Gini lớn nhất của nút hai lớp là:",["0,5","1","0,25","2"],"Gini = 1 − (0,5² + 0,5²) = 0,5."],
+    ["Một nút có 9 mẫu dương, 0 mẫu âm. ID3 sẽ:",["Tạo nút lá nhãn dương","Tiếp tục chia theo thuộc tính còn lại","Xóa nút đó khỏi cây","Gán nhãn theo nút gốc"],"Nút đã thuần nhất nên dừng chia."],
+    ["Đã hết thuộc tính để chia nhưng nút vẫn còn lẫn nhiều lớp. Nhãn của lá thường là:",["Lớp chiếm đa số tại nút","Lớp chiếm thiểu số tại nút","Lớp của mẫu đầu tiên","Một lớp chọn ngẫu nhiên đều"],"Chọn lớp đa số làm giảm số lỗi train tại lá đó."],
+    ["ID3 xây cây theo chiến lược nào?",["Tham lam từ trên xuống","Vét cạn mọi cây có thể","Quy hoạch động từ lá lên","Gradient descent trên cấu trúc cây"],"Mỗi nút chọn phép chia tốt nhất tại chỗ và không quay lui."],
+    ["Vì ID3 không quay lui nên:",["Cây thu được có thể không tối ưu","Cây luôn có ít nút nhất","Cây không bao giờ quá khớp","Thuật toán có thể lặp vô hạn"],"Một lựa chọn tốt tại chỗ chưa chắc dẫn tới cây tốt nhất toàn cục."],
+    ["C4.5 xử lý thuộc tính liên tục bằng cách:",["Tìm ngưỡng để chia thành hai nhánh","Tạo một nhánh cho mỗi giá trị","Bỏ thuộc tính đó","Thay giá trị bằng nhãn lớp"],"Các ngưỡng ứng viên nằm giữa những giá trị liên tiếp sau khi sắp xếp."],
+    ["Pre-pruning là:",["Dừng phát triển nhánh sớm theo một tiêu chí","Mọc cây đầy đủ rồi mới cắt bớt nhánh","Xóa mẫu nhiễu trước khi chia train/test","Bỏ thuộc tính liên tục trước khi học"],"Ví dụ giới hạn độ sâu hoặc số mẫu tối thiểu ở nút."],
+    ["Reduced error pruning quyết định cắt một nhánh dựa trên:",["Lỗi trên tập validation","Lỗi trên tập train","Lỗi trên tập test cuối cùng","Số thuộc tính còn lại"],"Cắt nếu thay cây con bằng lá không làm lỗi validation tăng."],
+    ["Tăng giá trị \"số mẫu tối thiểu ở mỗi lá\" thì cây:",["Đơn giản hơn","Sâu hơn","Nhiều lá hơn","Dễ quá khớp hơn"],"Ràng buộc chặt hơn làm giảm số phép chia hợp lệ."],
+    ["Trong cost-complexity pruning của CART, tăng α sẽ:",["Cho cây con nhỏ hơn","Cho cây con lớn hơn","Đổi thuộc tính ở nút gốc thành số","Không ảnh hưởng kích thước cây"],"α phạt số lá: lỗi + α × số lá."],
+    ["Cây hồi quy dự đoán tại một lá bằng:",["Trung bình nhãn các mẫu train trong lá","Nhãn của mẫu xuất hiện nhiều nhất trong lá","Entropy của lá","Tổng nhãn các mẫu train trong lá"],"Với tiêu chí bình phương sai số, hằng số tốt nhất là trung bình."],
+    ["Biên quyết định của cây chia theo một thuộc tính số tại mỗi nút gồm:",["Các đoạn song song với trục tọa độ","Một siêu phẳng xiên duy nhất","Các đường tròn đồng tâm","Các đường cong hình chữ S"],"Mỗi phép thử xⱼ ≤ t cắt không gian vuông góc với trục j."],
+    ["Nhược điểm thường gặp của một cây quyết định đơn lẻ là:",["Nhạy với thay đổi nhỏ của dữ liệu","Bắt buộc phải chuẩn hóa đặc trưng","Chỉ phân được hai lớp","Không mô tả được quan hệ phi tuyến"],"Đổi vài mẫu có thể đổi phép chia ở gốc và toàn bộ cây bên dưới, tức variance cao."],
+    ["Information Gain của thuộc tính A được tính bằng:",["Entropy trước chia trừ entropy trung bình có trọng số sau chia","Entropy trung bình sau chia trừ entropy trước chia","Tổng entropy của mọi nhánh con","Entropy trước chia chia cho số nhánh"],"Trọng số của mỗi nhánh là tỉ lệ mẫu đi vào nhánh đó."],
+    ["Thuộc tính A chia dữ liệu mà mọi nhánh có tỉ lệ lớp y hệt nút cha. Information Gain bằng:",["0","1","Entropy của nút cha","Giá trị âm"],"Entropy trung bình sau chia bằng đúng entropy trước chia."],
+    ["Một đường đi từ gốc tới lá trong cây quyết định tương ứng với:",["Một luật nếu-thì dạng hội các điều kiện","Một vectơ hỗ trợ","Một phân phối Gauss","Một epoch huấn luyện"],"Các phép thử trên đường đi được nối bằng \"và\", lá cho kết luận."],
+    ["Vì sao CART thường dùng Gini thay cho entropy?",["Không phải tính logarit","Luôn cho cây chính xác hơn hẳn","Không cần xác suất lớp","Không bao giờ quá khớp"],"Hai tiêu chí thường cho cây tương tự, Gini tính rẻ hơn."],
+    ["Cây được mọc tới khi mọi lá thuần nhất trên dữ liệu có nhiễu nhãn. Khả năng cao là:",["Lỗi train rất thấp, lỗi test cao","Lỗi train cao, lỗi test thấp","Cả hai lỗi đều bằng 0","Cây chỉ còn một nút gốc"],"Cây học thuộc cả nhiễu."],
+    ["Một cây chỉ có một phép chia ở gốc và hai lá được gọi là:",["Decision stump","Random forest","Dendrogram","Perceptron"],"Stump thường làm mô hình yếu trong AdaBoost."]
+  ],
+  P8: [
+    ["Đạo hàm của sigmoid σ(z) là:",["σ(z)(1 − σ(z))","1 − σ(z)²","σ(z)(1 + σ(z))","−σ(z)²"],"Giá trị lớn nhất là 0,25 tại z = 0."],
+    ["ReLU(−3) bằng:",["0","−3","3","1"],"ReLU(z) = max(0, z)."],
+    ["Miền giá trị của hàm tanh là:",["(−1, 1)","(0, 1)","[0, ∞)","(−∞, ∞)"],"tanh có tâm tại 0, khác với sigmoid nằm trong (0, 1)."],
+    ["Hiện tượng \"ReLU chết\" là khi một nơ-ron:",["Luôn nhận đầu vào âm nên ra 0 và không được cập nhật","Luôn có đầu ra rất lớn nên làm tràn số","Có đầu ra bằng đầu vào trên mọi mẫu","Bị dropout tắt trong đúng một batch"],"Gradient của ReLU ở vùng âm bằng 0. Leaky ReLU khắc phục điều này."],
+    ["Một lớp fully connected có 10 đầu vào và 5 đầu ra, có bias. Số tham số là:",["55","50","15","60"],"10 × 5 trọng số cộng 5 bias bằng 55."],
+    ["Một epoch nghĩa là:",["Một lượt đi qua toàn bộ tập train","Một lần cập nhật trọng số","Một lần lan truyền của một mẫu","Một lần đánh giá trên tập test"],"Một epoch gồm nhiều bước cập nhật khi dùng mini-batch."],
+    ["Lan truyền xuôi (forward pass) dùng để:",["Tính đầu ra và hàm mất mát","Tính gradient theo từng trọng số","Cập nhật trọng số","Khởi tạo trọng số"],"Dữ liệu đi từ lớp vào tới lớp ra. Gradient được tính ở lan truyền ngược."],
+    ["Softmax của vectơ điểm số (0, 0, 0, 0) cho xác suất mỗi lớp bằng:",["0,25","0","1","0,5"],"Các điểm số bằng nhau nên xác suất chia đều cho 4 lớp."],
+    ["Lớp ra của mạng hồi quy dự đoán một số thực bất kỳ thường dùng:",["Hàm đồng nhất","Sigmoid","Softmax","Tanh"],"Các hàm còn lại giới hạn đầu ra trong một khoảng."],
+    ["Perceptron cập nhật trọng số khi nào?",["Khi mẫu bị phân loại sai","Khi mẫu được phân loại đúng","Chỉ sau khi hết mọi epoch","Khi đầu ra bằng đúng nhãn"],"Quy tắc w ← w + η(y − ŷ)x bằng 0 nếu ŷ = y."],
+    ["Batch normalization thực hiện việc gì?",["Chuẩn hóa các kích hoạt theo thống kê của mini-batch","Chia tập train thành các batch có cùng nhãn","Cắt gradient vượt quá một ngưỡng","Tắt ngẫu nhiên các kết nối"],"Sau chuẩn hóa còn có tham số co giãn và dịch được học. Nhờ đó huấn luyện ổn định hơn."],
+    ["Cách nào thường dùng để xử lý gradient bùng nổ?",["Cắt gradient (gradient clipping)","Tăng tốc độ học","Khởi tạo trọng số thật lớn","Bỏ hàm mất mát"],"Giới hạn chuẩn của gradient để bước cập nhật không quá lớn."],
+    ["Weight decay (điều chuẩn L2) có tác dụng:",["Kéo trọng số về gần 0","Đẩy trọng số ra xa 0","Tăng số nơ-ron lớp ẩn","Làm tròn trọng số thành số nguyên"],"Thành phần phạt λ‖w‖² hạn chế trọng số lớn, giảm quá khớp."],
+    ["Mạng CNN tiết kiệm tham số so với mạng fully connected trên ảnh chủ yếu nhờ:",["Chia sẻ trọng số của bộ lọc","Dùng mọi kết nối giữa hai lớp","Bỏ hàm kích hoạt","Học mỗi điểm ảnh một bộ lọc riêng"],"Cùng một bộ lọc quét khắp ảnh và mỗi đầu ra chỉ nối với vùng cục bộ."],
+    ["Lớp max pooling 2 × 2 với bước 2 có bao nhiêu tham số học được?",["0","4","5","2"],"Pooling chỉ lấy giá trị lớn nhất trong cửa sổ."],
+    ["Mạng nơ-ron hồi tiếp (RNN) phù hợp nhất với loại dữ liệu nào?",["Dữ liệu dạng chuỗi","Bảng không có thứ tự","Tập điểm để phân cụm","Một giá trị vô hướng đơn lẻ"],"RNN giữ trạng thái ẩn qua các bước thời gian."],
+    ["Định lý xấp xỉ vạn năng nói rằng mạng một lớp ẩn đủ rộng, kích hoạt phi tuyến phù hợp:",["Xấp xỉ được mọi hàm liên tục trên miền compact","Luôn được gradient descent tìm ra nghiệm tối ưu","Không bao giờ bị quá khớp","Chỉ biểu diễn được hàm tuyến tính"],"Định lý chỉ nói về khả năng biểu diễn, không bảo đảm học được hay tổng quát tốt."],
+    ["Momentum trong huấn luyện mạng giúp:",["Giảm dao động và tăng tốc theo hướng nhất quán","Loại bỏ nhu cầu tính gradient","Bảo đảm đạt cực tiểu toàn cục","Giảm số tham số của mạng"],"Bước cập nhật tích lũy các gradient trước đó."],
+    ["Trong transfer learning với ít dữ liệu, cách làm thường gặp là:",["Đóng băng các lớp đầu của mạng đã huấn luyện sẵn","Khởi tạo lại ngẫu nhiên mọi lớp của mạng đó","Đóng băng riêng lớp ra mới","Xóa toàn bộ lớp đầu"],"Các lớp đầu học đặc trưng chung, ta chủ yếu huấn luyện lớp ra mới."],
+    ["Nơ-ron có w = (2, −1), b = −1, đầu vào x = (1, 1), kích hoạt bậc thang (ra 1 nếu z ≥ 0). Đầu ra là:",["1","0","−1","2"],"z = 2 × 1 − 1 × 1 − 1 = 0, thỏa z ≥ 0 nên ra 1."]
+  ],
+  P9: [
+    ["Vectơ hỗ trợ trong SVM lề cứng là các điểm:",["Nằm trên biên lề","Nằm xa siêu phẳng nhất","Nằm đúng tâm mỗi lớp","Bị phân sai lớp"],"Chúng thỏa y(wᵀx + b) = 1 và quyết định vị trí siêu phẳng."],
+    ["Điểm x được phân lớp theo SVM tuyến tính bằng:",["Dấu của wᵀx + b","Độ lớn của ‖w‖","Nhãn đa số của các điểm train","Giá trị sigmoid của b"],"wᵀx + b dương thì lớp +1, âm thì lớp −1."],
+    ["Dữ liệu không tách được tuyến tính. SVM lề cứng tuyến tính sẽ:",["Không có nghiệm khả thi","Cho nghiệm với lề bằng 0 và dừng bình thường","Tự chuyển sang kernel RBF","Tự bỏ các điểm sai"],"Không tồn tại w, b thỏa mọi ràng buộc. Cần lề mềm hoặc kernel."],
+    ["Trong dạng đối ngẫu của SVM lề mềm, nhân tử αᵢ bị ràng buộc:",["0 ≤ αᵢ ≤ C","αᵢ ≥ C","−C ≤ αᵢ ≤ 0","αᵢ = C với mọi i"],"Tham số C trở thành cận trên của mỗi nhân tử. Còn có ràng buộc Σαᵢyᵢ = 0."],
+    ["Trong SVM lề mềm, điểm có α = C thường là điểm:",["Nằm trên biên lề, trong lề hoặc bị phân sai","Nằm hẳn ngoài lề và đúng lớp","Không ảnh hưởng gì tới w","Đã bị loại khỏi tập train"],"Theo điều kiện KKT, α = C ứng với y·f(x) ≤ 1."],
+    ["Một điểm có y = +1 và f(x) = 2,5. Hinge loss bằng:",["0","1,5","2,5","3,5"],"max(0, 1 − 2,5) = 0."],
+    ["Kernel đa thức bậc d có dạng:",["(xᵀz + c)ᵈ","exp(−d‖x − z‖²)","tanh(d·xᵀz)","‖x − z‖ᵈ"],"Dạng exp là RBF, dạng tanh là kernel sigmoid."],
+    ["Điều kiện để một hàm là kernel hợp lệ (Mercer) là ma trận Gram của nó:",["Đối xứng và nửa xác định dương","Đối xứng và có mọi phần tử âm","Là ma trận đường chéo","Khả nghịch nhưng không cần đối xứng"],"Khi đó hàm tương ứng với tích vô hướng trong một không gian đặc trưng."],
+    ["Không gian đặc trưng ứng với kernel RBF có số chiều:",["Vô hạn","Bằng số chiều đầu vào","Bằng hai lần số chiều đầu vào","Bằng một"],"Khai triển hàm mũ cho vô số đơn thức."],
+    ["Với kernel RBF, γ rất nhỏ thường dẫn tới:",["Biên rất mượt, dễ chưa khớp","Biên bao sát từng điểm, dễ quá khớp","Lỗi train luôn bằng 0","Mọi điểm đều thành ngoại lai"],"Kernel giảm rất chậm nên các điểm trông gần giống nhau."],
+    ["Giảm C trong SVM lề mềm thì mô hình:",["Chấp nhận nhiều vi phạm lề hơn","Phạt vi phạm nặng hơn","Có lề hẹp hơn","Tiến về SVM lề cứng"],"C nhỏ ưu tiên ‖w‖ nhỏ, tức lề rộng."],
+    ["Bài toán tối ưu của SVM lề mềm thuộc loại:",["Quy hoạch toàn phương lồi","Quy hoạch nguyên tổ hợp","Tối ưu không lồi nhiều cực tiểu","Quy hoạch tuyến tính thuần túy"],"Mục tiêu bậc hai lồi với ràng buộc tuyến tính."],
+    ["Thuật toán SMO giải bài toán đối ngẫu SVM bằng cách:",["Mỗi bước tối ưu một cặp nhân tử α","Mỗi bước tối ưu một α duy nhất, giữ các α còn lại","Nghịch đảo toàn bộ ma trận kernel","Chia cụm dữ liệu bằng k-means"],"Ràng buộc Σαᵢyᵢ = 0 buộc phải đổi ít nhất hai α cùng lúc."],
+    ["Cách one-vs-one cho bài toán K = 4 lớp cần bao nhiêu SVM nhị phân?",["6","4","3","16"],"K(K − 1)/2 = 4 × 3/2 = 6."],
+    ["Cách one-vs-rest cho K lớp huấn luyện:",["K bộ phân lớp nhị phân","K(K − 1)/2 bộ phân lớp nhị phân","Một bộ phân lớp nhị phân duy nhất","2^K bộ phân lớp nhị phân"],"Mỗi bộ tách một lớp khỏi tất cả các lớp còn lại."],
+    ["Đầu ra f(x) của SVM chuẩn không phải xác suất. Cách thường dùng để có xác suất là:",["Platt scaling","Laplace smoothing","One-hot encoding","Cost-complexity pruning"],"Platt scaling khớp một hàm sigmoid lên giá trị f(x)."],
+    ["Support Vector Regression dùng hàm mất mát nào?",["ε-insensitive","Cross-entropy","Zero-one","Hàm Gini"],"Sai số nhỏ hơn ε không bị phạt."],
+    ["Khi số đặc trưng rất lớn so với số mẫu, ví dụ văn bản TF-IDF, lựa chọn hợp lý để thử trước là:",["SVM tuyến tính","SVM RBF với γ thật lớn","kNN với k = 1","Cây mọc tối đa"],"Dữ liệu chiều cao thường đã gần tách được tuyến tính."],
+    ["Vì sao nên chuẩn hóa đặc trưng trước khi dùng SVM kernel RBF?",["Kernel phụ thuộc khoảng cách giữa các điểm","SVM bắt buộc nhãn nằm trong [0, 1]","Để số vectơ hỗ trợ bằng 2","Để khỏi phải chọn C"],"Đặc trưng thang lớn sẽ chi phối ‖x − z‖²."],
+    ["Siêu phẳng 3x₁ + 4x₂ − 5 = 0. Khoảng cách từ gốc tọa độ tới nó là:",["1","5","0,2","2"],"|−5|/√(3² + 4²) = 5/5 = 1."]
+  ],
+  P10: [
+    ["Phân cụm thuộc loại học nào?",["Học không giám sát","Học có giám sát","Học tăng cường","Học từ phần thưởng trễ"],"Không có nhãn cho trước, thuật toán tự tìm cấu trúc nhóm."],
+    ["Một vòng lặp của k-means gồm hai bước:",["Gán điểm vào tâm gần nhất, rồi tính lại tâm","Gộp hai cụm gần nhất, rồi cắt dendrogram","Tính gradient, rồi lan truyền ngược","Tìm điểm lõi, rồi mở rộng cụm"],"Lặp tới khi việc gán cụm không còn thay đổi."],
+    ["Cụm gồm ba điểm (1, 1), (3, 1), (2, 4). Tâm cụm là:",["(2, 2)","(3, 4)","(2, 1)","(6, 6)"],"Trung bình từng tọa độ: (6/3, 6/3) = (2, 2)."],
+    ["Khác biệt chính của k-medoids so với k-means là tâm cụm:",["Phải là một điểm dữ liệu thật","Là trung bình các điểm trong cụm","Được cố định sau khởi tạo","Nằm trên biên của cụm"],"Nhờ vậy k-medoids ít nhạy với ngoại lai và dùng được độ đo tùy ý."],
+    ["Hai tham số của DBSCAN là:",["ε và MinPts","k và số vòng lặp","C và γ","Độ sâu và số lá"],"ε là bán kính lân cận, MinPts là số điểm tối thiểu để tạo điểm lõi."],
+    ["Trong DBSCAN, điểm lõi là điểm:",["Có ít nhất MinPts điểm trong bán kính ε","Nằm đúng trung bình của cụm","Không thuộc lân cận của điểm nào","Có khoảng cách lớn nhất tới điểm khác"],"Điểm biên nằm trong lân cận điểm lõi nhưng bản thân không đủ MinPts."],
+    ["Nhược điểm của DBSCAN là:",["Khó xử lý các cụm có mật độ rất khác nhau","Bắt buộc biết trước số cụm","Chỉ tìm được cụm hình cầu","Không phát hiện được nhiễu"],"Một cặp ε, MinPts toàn cục khó hợp cho mọi mật độ."],
+    ["Giữ nguyên MinPts, tăng ε rất lớn thì DBSCAN có xu hướng:",["Gộp mọi điểm vào một cụm","Coi mọi điểm là nhiễu","Tạo mỗi điểm một cụm","Giữ nguyên kết quả"],"Lân cận bao trùm dữ liệu nên mọi điểm nối được với nhau."],
+    ["HAC kiểu agglomerative bắt đầu từ:",["Mỗi điểm là một cụm riêng","Toàn bộ dữ liệu là một cụm","k tâm ngẫu nhiên","Các cụm do DBSCAN tạo ra"],"Sau đó gộp dần hai cụm gần nhất. Hướng ngược lại là divisive."],
+    ["Liên kết complete định nghĩa khoảng cách giữa hai cụm là:",["Khoảng cách lớn nhất giữa hai điểm thuộc hai cụm","Khoảng cách nhỏ nhất giữa hai điểm thuộc hai cụm","Khoảng cách giữa hai tâm cụm","Trung bình mọi khoảng cách cặp điểm"],"Complete thường cho các cụm gọn, đường kính nhỏ."],
+    ["Muốn lấy k cụm từ dendrogram, ta:",["Cắt cây ở một độ cao phù hợp","Chạy lại với k tâm ngẫu nhiên","Xóa k lá bất kỳ","Đổi thứ tự các lá"],"Mỗi nhánh bị đường cắt tách ra là một cụm."],
+    ["Liên kết Ward chọn cặp cụm để gộp sao cho:",["Tổng bình phương trong cụm tăng ít nhất","Tổng bình phương trong cụm tăng nhiều nhất","Đường kính cụm mới lớn nhất","Số điểm nhiễu ít nhất"],"Ward có mục tiêu gần với k-means."],
+    ["Khi k tăng tới bằng số điểm (các điểm khác nhau), SSE tối ưu của k-means:",["Bằng 0","Tăng tới cực đại","Bằng phương sai toàn bộ dữ liệu","Không đổi so với k = 1"],"Mỗi điểm là tâm của chính nó. Vì vậy không thể chọn k bằng cách cực tiểu SSE."],
+    ["Gaussian Mixture Model khác k-means ở chỗ:",["Gán mềm mỗi điểm bằng xác suất","Cần nhãn lớp để huấn luyện","Không cần chọn số thành phần","Gán cứng mỗi điểm theo khoảng cách Manhattan"],"GMM cho xác suất một điểm thuộc từng thành phần và cho cụm hình elip."],
+    ["Thuật toán thường dùng để ước lượng tham số GMM là:",["EM","Lan truyền ngược","SMO","ID3"],"Bước E tính xác suất thành viên, bước M cập nhật trọng số, trung bình, hiệp phương sai."],
+    ["Độ đo nào đánh giá phân cụm khi KHÔNG có nhãn thật?",["Chỉ số Davies-Bouldin","Adjusted Rand Index","Purity","Recall"],"Davies-Bouldin dùng độ phân tán trong cụm và khoảng cách giữa cụm, càng nhỏ càng tốt."],
+    ["Dùng k-means trên dữ liệu có hai đặc trưng lệch thang đo rất lớn mà không chuẩn hóa thì:",["Đặc trưng thang lớn chi phối việc chia cụm","Đặc trưng thang nhỏ chi phối việc chia cụm","Kết quả không đổi","Thuật toán không hội tụ"],"Khoảng cách Euclid bị chi phối bởi đặc trưng có độ chênh lớn."],
+    ["Cách thường làm để giảm ảnh hưởng của khởi tạo trong k-means là:",["Chạy nhiều lần và giữ kết quả có SSE nhỏ nhất","Chạy một lần với các tâm trùng nhau","Giữ kết quả có SSE lớn nhất","Tăng số vòng lặp sau khi đã hội tụ"],"Mỗi lần khởi tạo khác nhau có thể rơi vào cực tiểu địa phương khác nhau."],
+    ["Mini-batch k-means được dùng chủ yếu để:",["Tăng tốc trên dữ liệu lớn","Tìm cụm hình vành khuyên","Tự xác định số cụm","Bảo đảm nghiệm tối ưu toàn cục"],"Mỗi bước chỉ cập nhật tâm bằng một mẫu con."],
+    ["Với một điểm có a = 2 (khoảng cách trung bình trong cụm) và b = 8 (tới cụm gần nhất khác), silhouette bằng:",["0,75","−0,75","0,25","4"],"s = (b − a)/max(a, b) = 6/8 = 0,75."]
+  ],
+  P18: [
+    ["Gradient Boosting hồi quy với loss ½(y − F)², cây tiếp theo được khớp vào:",["Phần dư y − F(x) hiện tại","Nhãn gốc y của toàn bộ tập train","Trọng số của các mẫu bị phân sai","Đầu ra của cây liền trước đó"],"Gradient âm của ½(y − F)² theo F chính là y − F."],
+    ["Giảm learning rate (shrinkage) trong Gradient Boosting thường đòi hỏi:",["Nhiều cây hơn để đạt cùng lỗi train","Cây sâu hơn ở mỗi vòng lặp","Ít cây hơn vì mỗi bước chính xác hơn","Bỏ tập validation vì không còn quá khớp"],"Mỗi cây đóng góp ít đi nên cần nhiều vòng hơn, đổi lại thường tổng quát hoá tốt hơn."],
+    ["Khi tăng mãi số cây trong Random Forest, lỗi test thường:",["Giảm rồi ổn định quanh một mức","Tăng mạnh do quá khớp ngày càng nặng","Giảm dần về đúng bằng 0","Dao động ngày càng lớn"],"Thêm cây chỉ làm trung bình ổn định hơn, không làm rừng phức tạp thêm theo nghĩa gây quá khớp."],
+    ["Khi tăng mãi số vòng trong boosting, nguy cơ chính là:",["Quá khớp, nhất là khi nhãn nhiễu","Bias tăng dần qua từng vòng lặp","Các mô hình con trở nên giống hệt nhau","Không còn mẫu out-of-bag để huấn luyện"],"Boosting liên tục sửa lỗi, kể cả lỗi do nhiễu. Thường dùng early stopping."],
+    ["Sau một vòng AdaBoost, trọng số tương đối của các mẫu thay đổi thế nào (ε < 0,5)?",["Mẫu sai tăng, mẫu đúng giảm","Mẫu sai giảm, mẫu đúng tăng","Mọi mẫu đều tăng bằng nhau","Chỉ mẫu đúng được giữ lại"],"Nhờ vậy mô hình con tiếp theo chú ý hơn tới các mẫu khó."],
+    ["AdaBoost có mô hình con với lỗi ε = 0,2. Trọng số α = ½ ln((1 − ε)/ε) xấp xỉ:",["0,693","1,386","0,223","0,400"],"½ ln(0,8/0,2) = ½ ln 4 = ln 2 ≈ 0,693."],
+    ["AdaBoost tương ứng với việc cực tiểu dần hàm mất mát nào?",["Mất mát mũ (exponential loss)","Mất mát hinge của SVM","Bình phương sai số","Mất mát 0-1 trực tiếp"],"AdaBoost là mô hình cộng tính huấn luyện từng bước với loss exp(−y·F(x))."],
+    ["Vì sao AdaBoost nhạy với nhãn nhiễu?",["Mẫu sai nhãn bị tăng trọng số liên tục","Mỗi vòng chỉ dùng một đặc trưng ngẫu nhiên","Các mô hình con được huấn luyện song song","Kết quả là trung bình không trọng số"],"Mẫu gán nhầm khó phân đúng nên trọng số phình to và kéo lệch các mô hình sau."],
+    ["\"Decision stump\" thường dùng làm mô hình con là:",["Cây chỉ có một lần chia","Cây mọc hết tới khi lá thuần","Cây chỉ gồm một nút lá, không chia","Cây được cắt tỉa bằng tập test"],"Stump là cây độ sâu 1, yếu nhưng rất nhanh, hợp với AdaBoost."],
+    ["Trong phân lớp với p đặc trưng, số đặc trưng xét ở mỗi nút của Random Forest thường mặc định khoảng:",["√p","p","2p","1"],"Con số √p cân bằng giữa độ mạnh của từng cây và độ tương quan giữa các cây."],
+    ["B mô hình cùng phương sai σ², tương quan từng cặp ρ > 0. Khi B rất lớn, phương sai của trung bình tiến tới:",["ρσ²","0","σ²/ρ","(1 − ρ)σ²"],"Phương sai bằng ρσ² + (1 − ρ)σ²/B, số hạng sau tiến về 0."],
+    ["Lỗi out-of-bag của Random Forest được tính bằng cách:",["Dự đoán mỗi mẫu bằng các cây không học mẫu đó","Dự đoán mỗi mẫu bằng các cây đã học mẫu đó","Lấy lỗi train trung bình của toàn bộ các cây","Đo trên một tập test tách riêng từ trước"],"Nhờ vậy có ước lượng lỗi tổng quát mà không cần tập validation riêng."],
+    ["Soft voting khác hard voting ở chỗ:",["Lấy trung bình xác suất dự đoán của các mô hình","Đếm số phiếu nhãn của từng mô hình con","Chỉ dùng mô hình con tự tin nhất","Huấn luyện thêm một mô hình cấp 2"],"Soft voting tận dụng độ tin cậy của mỗi mô hình, cần xác suất được hiệu chỉnh tương đối tốt."],
+    ["Ba mô hình cho xác suất lớp dương 0,9; 0,4; 0,4, ngưỡng 0,5. Kết quả hard voting và soft voting là:",["Hard: âm, soft: dương","Hard: dương, soft: âm","Cả hai đều dương","Cả hai đều âm"],"Hard có 2 phiếu âm so với 1 phiếu dương. Soft có trung bình 1,7/3 ≈ 0,57 > 0,5."],
+    ["Bagging ít có lợi nhất với mô hình con nào?",["Hồi quy tuyến tính trên dữ liệu lớn","Cây quyết định mọc sâu, không cắt tỉa","Hồi quy với đặc trưng được chọn tham lam","Mạng nơ-ron nhỏ khởi tạo ngẫu nhiên"],"Hồi quy tuyến tính vốn ổn định (variance thấp) nên các bản bootstrap cho kết quả gần như nhau."],
+    ["Extra-Trees khác Random Forest chủ yếu ở chỗ:",["Ngưỡng chia cũng được chọn ngẫu nhiên","Các cây được huấn luyện nối tiếp nhau","Mỗi nút luôn xét toàn bộ đặc trưng","Mỗi cây chỉ có đúng một lần chia"],"Ngẫu nhiên hoá thêm ngưỡng giúp giảm tương quan và tính nhanh hơn."],
+    ["XGBoost khác Gradient Boosting cổ điển ở điểm nổi bật nào?",["Có điều chuẩn trong mục tiêu và dùng đạo hàm bậc hai","Huấn luyện các cây hoàn toàn độc lập và song song","Chỉ dùng được cho bài toán phân lớp hai lớp","Thay cây bằng các mạng nơ-ron nông"],"XGBoost phạt số lá và trọng số lá, xấp xỉ loss tới bậc hai. Việc song song hoá diễn ra khi tìm điểm chia."],
+    ["Dùng early stopping cho boosting nghĩa là:",["Dừng thêm cây khi lỗi validation không còn giảm","Dừng thêm cây khi lỗi train bắt đầu giảm","Dừng chia nút khi mỗi lá còn một mẫu","Dừng khi mọi mô hình con đạt lỗi bằng 0"],"Số vòng là siêu tham số, được chọn theo tập validation."],
+    ["Vì sao các mô hình con trong ensemble nên đa dạng?",["Lỗi của chúng ít trùng nhau nên bù được cho nhau","Mỗi mô hình sẽ tự đạt độ chính xác tuyệt đối","Thời gian huấn luyện sẽ giảm đi đáng kể","Không cần dữ liệu kiểm thử để đánh giá"],"Nếu mọi mô hình sai ở cùng chỗ thì kết hợp không cải thiện được gì."],
+    ["Độ quan trọng đặc trưng kiểu hoán vị (permutation importance) đo:",["Mức giảm chất lượng khi xáo trộn một đặc trưng","Số lần một đặc trưng được đặt ở nút lá","Hệ số tương quan giữa đặc trưng và nhãn","Thời gian tính tăng thêm khi dùng đặc trưng"],"Xáo trộn làm mất liên hệ với nhãn. Chất lượng giảm càng nhiều thì đặc trưng càng quan trọng."]
+  ],
+  P19: [
+    ["Trong học tăng cường, \"chính sách\" (policy) là:",["Quy tắc chọn hành động theo trạng thái","Hàm cho phần thưởng sau mỗi hành động","Xác suất chuyển giữa các trạng thái","Tổng thưởng thu được trong một episode"],"Chính sách π(a | s) là thứ tác tử cần học cho tốt."],
+    ["V^π(s) biểu diễn điều gì?",["Kỳ vọng tổng thưởng chiết khấu từ s khi theo π","Phần thưởng tức thời lớn nhất có thể nhận tại s","Số lần trạng thái s được thăm khi theo π","Xác suất đạt tới trạng thái s khi theo π"],"Đó là giá trị dài hạn của trạng thái dưới chính sách π."],
+    ["Khi đã biết Q* nhưng không biết mô hình môi trường, hành động tối ưu tại s là:",["Hành động a có Q*(s, a) lớn nhất","Hành động có thưởng tức thời lớn nhất","Hành động ít được thử nhất tại s","Hành động ngẫu nhiên theo phân bố đều"],"Đây là lợi thế của Q so với V: không cần xác suất chuyển để chọn hành động."],
+    ["Phương trình Bellman tối ưu cho V*(s) lấy:",["Max theo hành động của thưởng cộng γ lần V* kỳ vọng kế tiếp","Trung bình đều theo hành động của thưởng tức thời","Min theo hành động của V* tại trạng thái hiện tại","Tổng mọi phần thưởng đã nhận trong quá khứ"],"V*(s) = max_a E[r + γV*(s′)]."],
+    ["Policy iteration gồm hai bước lặp xen kẽ nào?",["Đánh giá chính sách và cải thiện chính sách","Lan truyền xuôi và lan truyền ngược","Gán cụm và cập nhật tâm cụm","Lấy mẫu bootstrap và bỏ phiếu"],"Đánh giá tính V^π, cải thiện chọn hành động tham lam theo V^π."],
+    ["So với TD(0), phương pháp Monte Carlo:",["Chỉ cập nhật sau khi episode kết thúc","Cập nhật ngay sau mỗi bước tương tác","Cần biết trước xác suất chuyển trạng thái","Dùng giá trị ước lượng của trạng thái kế"],"Monte Carlo cần tổng thưởng thực tế tới cuối episode, còn TD(0) bootstrap từ V(s′)."],
+    ["TD error δ trong TD(0) được định nghĩa là:",["r + γV(s′) − V(s)","r + γV(s) − V(s′)","V(s′) − V(s) − r","r − γV(s′) + V(s)"],"Đó là chênh lệch giữa mục tiêu TD và ước lượng hiện tại."],
+    ["V(s) = 4, V(s′) = 6, r = 2, γ = 0,5, α = 0,1. V(s) mới theo TD(0) là:",["4,1","5,0","4,5","3,9"],"4 + 0,1 × (2 + 0,5 × 6 − 4) = 4 + 0,1 × 1 = 4,1."],
+    ["Q(s,a) = 2, r = 1, α = 0,5, γ = 0,9. Tại s′ chọn a′ có Q = 3, trong khi max Q(s′,·) = 5. SARSA cho Q mới là:",["2,85","3,75","4,35","1,85"],"2 + 0,5 × (1 + 0,9 × 3 − 2) = 2,85. SARSA dùng Q của a′ được chọn."],
+    ["Experience replay trong DQN chủ yếu nhằm:",["Giảm tương quan giữa các mẫu huấn luyện liên tiếp","Loại bỏ hoàn toàn nhu cầu khám phá môi trường","Tính chính xác xác suất chuyển trạng thái","Thay hàm thưởng bằng hàm dễ học hơn"],"Lấy mẫu ngẫu nhiên từ bộ nhớ phá tương quan và cho phép dùng lại dữ liệu."],
+    ["Target network trong DQN có tác dụng:",["Giữ mục tiêu học ổn định trong một khoảng thời gian","Chọn ngẫu nhiên hành động để khám phá thêm","Tăng kích thước của bộ nhớ replay","Dự đoán trạng thái kế tiếp của môi trường"],"Bản sao trọng số cập nhật chậm tránh việc mục tiêu thay đổi theo từng bước học."],
+    ["Thuật toán nào thuộc nhóm policy gradient?",["REINFORCE","Q-learning","Value iteration","SARSA"],"REINFORCE cập nhật trực tiếp tham số chính sách theo tổng thưởng."],
+    ["Trong kiến trúc actor-critic, critic có nhiệm vụ:",["Ước lượng hàm giá trị để đánh giá hành động","Trực tiếp chọn hành động gửi tới môi trường","Sinh ra phần thưởng thay cho môi trường","Lưu lại toàn bộ lịch sử trạng thái"],"Actor là chính sách, critic cho tín hiệu đánh giá để actor cập nhật."],
+    ["Trừ một baseline chỉ phụ thuộc trạng thái trong policy gradient giúp:",["Giảm phương sai mà không gây lệch gradient","Giảm bias nhưng làm tăng mạnh phương sai","Biến thuật toán thành phương pháp value iteration","Bỏ được việc lấy mẫu từ chính sách"],"Kỳ vọng của số hạng baseline bằng 0 nên gradient vẫn không chệch."],
+    ["Bài toán multi-armed bandit khác MDP đầy đủ ở chỗ:",["Hành động không làm thay đổi trạng thái","Không có phần thưởng sau mỗi lần chọn","Xác suất thưởng luôn được biết trước","Chỉ có duy nhất một hành động để chọn"],"Bandit chỉ còn lại đánh đổi khám phá và khai thác, không có hệ quả dài hạn qua trạng thái."],
+    ["Chiến lược UCB ưu tiên hành động có:",["Ước lượng giá trị cộng mức bất định cao","Số lần được chọn nhiều nhất từ trước tới nay","Phần thưởng lần gần nhất thấp nhất","Xác suất chọn bằng nhau ở mọi lúc"],"Hành động ít thử có khoảng tin cậy rộng nên được cộng thêm điểm thưởng khám phá."],
+    ["Softmax (Boltzmann) exploration với nhiệt độ τ rất lớn sẽ:",["Chọn các hành động gần như đều nhau","Luôn chọn hành động có Q lớn nhất","Luôn chọn hành động có Q nhỏ nhất","Không chọn được hành động nào cả"],"Chia Q cho τ lớn làm mọi số mũ gần 0, xác suất gần đồng đều."],
+    ["Một MDP có thưởng 1 ở mọi bước, vô hạn bước, γ = 0,9. Tổng thưởng chiết khấu là:",["10","9","1,9","Vô hạn"],"Cấp số nhân: 1/(1 − 0,9) = 10."],
+    ["Phát biểu nào đúng về thuật toán off-policy?",["Học được về chính sách khác chính sách thu dữ liệu","Bắt buộc dùng đúng một chính sách cho cả hai việc","Không cần thu thập bất kỳ dữ liệu tương tác nào","Chỉ áp dụng khi biết mô hình môi trường"],"Ví dụ Q-learning hành động theo ε-greedy nhưng học chính sách tham lam."],
+    ["Điều kiện nào cần để Q-learning dạng bảng hội tụ tới Q*?",["Mọi cặp trạng thái-hành động được thăm vô hạn lần, α giảm phù hợp","Luôn chọn hành động tham lam ngay từ đầu, giữ α bằng 1 suốt quá trình","Biết trước xác suất chuyển và không bao giờ chọn hành động ngẫu nhiên","Mỗi trạng thái chỉ được thăm đúng một lần với γ bằng 1"],"Cần khám phá đủ và α thoả tổng α phân kỳ, tổng α² hội tụ."]
+  ],
+  P20: [
+    ["PCA chọn thành phần chính đầu tiên là hướng:",["Giữ được phương sai lớn nhất của dữ liệu","Phân tách các lớp có nhãn tốt nhất","Có tương quan cao nhất với biến mục tiêu","Làm phương sai dữ liệu chiếu nhỏ nhất"],"PCA không giám sát, không dùng nhãn, nên hướng phương sai lớn chưa chắc phân lớp tốt."],
+    ["Dưới góc nhìn MAP, điều chuẩn L2 tương ứng với tiên nghiệm nào trên trọng số?",["Phân phối Gauss tâm 0","Phân phối Laplace tâm 0","Phân phối đều trên toàn trục số","Phân phối Bernoulli"],"Log của mật độ Gauss cho số hạng −‖w‖², còn Laplace cho L1."],
+    ["Chọn 20 đặc trưng tương quan nhất với nhãn trên toàn bộ dữ liệu rồi mới cross-validation sẽ:",["Cho kết quả lạc quan do rò rỉ dữ liệu","Cho kết quả bi quan do mất đặc trưng","Không ảnh hưởng vì chưa huấn luyện mô hình","Chỉ làm chậm quá trình cross-validation"],"Việc chọn đặc trưng đã nhìn thấy nhãn của fold kiểm tra. Phải chọn bên trong từng fold train."],
+    ["Dự báo doanh số theo thời gian, cách chia đánh giá phù hợp là:",["Train trên quá khứ, kiểm tra trên giai đoạn sau","Xáo trộn ngẫu nhiên rồi chia k-fold thông thường","Train trên tương lai, kiểm tra trên quá khứ","Lấy cùng một giai đoạn để train và kiểm tra"],"Xáo trộn làm mô hình thấy thông tin tương lai."],
+    ["Hồi quy logistic không điều chuẩn, dữ liệu tách tuyến tính hoàn toàn. Khi tối ưu mãi:",["Độ lớn trọng số tăng không giới hạn","Trọng số hội tụ về vectơ 0","Loss tăng dần tới vô cùng","Nghiệm duy nhất đạt được sau một bước"],"Phóng to w làm xác suất đúng càng gần 1, loss tiến về 0 nhưng không đạt."],
+    ["AUC-ROC = 0,5 cho biết bộ phân lớp:",["Xếp hạng không hơn đoán ngẫu nhiên","Đúng đúng 50% mẫu ở mọi ngưỡng","Có Precision và Recall đều bằng 1","Đoán ngược hoàn toàn mọi mẫu"],"AUC là xác suất một mẫu dương được chấm cao hơn một mẫu âm. Đoán ngược hoàn toàn thì AUC = 0."],
+    ["Dữ liệu có nhiều đặc trưng tương quan mạnh, muốn giảm chiều mà giữ được nhiều phương sai nhất. Phương pháp phù hợp là:",["PCA","k-means","Bagging","Q-learning"],"PCA chiếu dữ liệu lên các hướng có phương sai lớn nhất, các thành phần chính không tương quan với nhau."],
+    ["Phân bố đầu vào P(x) thay đổi sau triển khai còn P(y | x) giữ nguyên. Đây gọi là:",["Covariate shift","Concept drift","Label leakage","Underfitting"],"Concept drift là khi chính quan hệ P(y | x) thay đổi."],
+    ["Mô hình nào là phi tham số (non-parametric)?",["k láng giềng gần nhất","Hồi quy tuyến tính","Hồi quy logistic","Perceptron một lớp"],"Số \"tham số\" hiệu dụng của kNN tăng theo lượng dữ liệu được lưu."],
+    ["Thuật toán EM cho Gaussian Mixture khác k-means chủ yếu ở chỗ:",["Gán mềm mỗi điểm cho các cụm theo xác suất","Cần nhãn thật của từng điểm để huấn luyện","Không cần chọn trước số thành phần","Luôn đạt được cực đại toàn cục"],"GMM tính xác suất hậu nghiệm cho từng thành phần và còn học hiệp phương sai."],
+    ["Transfer learning phù hợp nhất khi:",["Ít dữ liệu đích, có mô hình học từ tác vụ liên quan","Dữ liệu đích rất lớn và khác hẳn mọi tác vụ đã có","Hoàn toàn không có dữ liệu nào cho tác vụ đích","Mô hình cần được giải thích bằng luật nếu-thì"],"Các đặc trưng đã học được tái sử dụng, chỉ tinh chỉnh bằng ít dữ liệu mới."],
+    ["Ưu điểm chính của lớp tích chập so với lớp kết nối đầy đủ trên ảnh là:",["Chia sẻ trọng số nên ít tham số hơn","Không cần hàm kích hoạt phi tuyến","Bảo đảm tìm được cực tiểu toàn cục","Không cần dữ liệu có nhãn để huấn luyện"],"Cùng một bộ lọc quét khắp ảnh, khai thác tính cục bộ và lặp lại của mẫu hình."],
+    ["Lớp tích chập có 10 bộ lọc 3×3 trên ảnh đầu vào 3 kênh, có bias. Số tham số là:",["280","90","270","100"],"Mỗi bộ lọc có 3 × 3 × 3 + 1 = 28 tham số, nhân 10 bằng 280."],
+    ["Batch Normalization chuẩn hoá đại lượng nào?",["Đầu ra trung gian theo từng mini-batch","Trọng số của toàn mạng sau mỗi epoch","Nhãn đầu ra của tập huấn luyện","Gradient của hàm mất mát trên tập test"],"BN giúp huấn luyện ổn định hơn và cho phép tốc độ học lớn hơn."],
+    ["Đường cong học: lỗi train thấp, lỗi validation cao nhưng đang giảm khi thêm dữ liệu. Nên:",["Thu thập thêm dữ liệu huấn luyện","Tăng thêm độ phức tạp của mô hình","Giảm bớt hệ số điều chuẩn","Giảm số mẫu dùng để huấn luyện"],"Đây là variance cao, thêm dữ liệu thu hẹp khoảng cách train và validation."],
+    ["Một mô hình được hiệu chỉnh xác suất (calibrated) tốt nghĩa là:",["Trong các mẫu dự đoán 0,8, khoảng 80% là dương","Mọi mẫu dương đều được dự đoán đúng 0,8","Accuracy trên tập test luôn đạt ít nhất 80%","Ngưỡng phân lớp phải đặt ở mức 0,8"],"Hiệu chỉnh nói về độ khớp giữa xác suất dự đoán và tần suất thực tế."],
+    ["Để tìm siêu tham số khi chỉ vài trong nhiều siêu tham số thực sự quan trọng, cách thường hiệu quả hơn grid search là:",["Random search","Chọn theo tập test","Giữ nguyên mọi giá trị mặc định","Tăng số epoch huấn luyện"],"Với cùng số lần thử, random search thử nhiều giá trị khác nhau hơn cho mỗi siêu tham số."],
+    ["Một hệ gợi ý học từ dữ liệu do chính nó hiển thị cho người dùng dễ gặp:",["Vòng phản hồi củng cố thiên lệch sẵn có","Lời nguyền số chiều biến mất hoàn toàn","Triệt tiêu gradient ở lớp đầu ra","Mất khả năng quá khớp dữ liệu"],"Người dùng chỉ phản hồi trên thứ được hiển thị, nên mô hình tự xác nhận lựa chọn của mình."],
+    ["Mục tiêu phân loại 3 lớp, mô hình đoán đồng đều mỗi lớp 1/3. Cross-entropy (log tự nhiên) của một mẫu xấp xỉ:",["1,099","0,333","0,693","3,000"],"−ln(1/3) = ln 3 ≈ 1,099."],
+    ["So sánh hai mô hình trên cùng các fold, khác biệt 0,2% Accuracy với độ lệch giữa các fold 3%. Kết luận hợp lý là:",["Chưa đủ bằng chứng mô hình nào tốt hơn","Mô hình cao hơn chắc chắn tốt hơn","Cả hai mô hình đều đang quá khớp","Cross-validation đã bị tính sai"],"Khác biệt quá nhỏ so với dao động. Cần xem chênh lệch từng cặp fold hoặc thêm dữ liệu."]
+  ]
+};
+const EXTRA = {
+  P11: [
+    () => redo(() => { // R²
+      const x = [1, 2, 3, 4], w1 = ri(1, 3), w0 = ri(0, 4), er = pick([[1, -1, -1, 1], [-1, 1, 1, -1], [1, -2, 0, 1], [-1, 0, 2, -1]]), y = x.map((v, i) => w0 + w1 * v + er[i]);
+      const rss = sum(er.map(v => v * v)), my = mean(y), tss = sum(y.map(v => (v - my) ** 2)), r2 = 1 - rss / tss;
+      return num(`Mô hình ŷ = ${fm(w0)} + ${co(w1)}x và dữ liệu:\nx = ${x.join('; ')}\ny = ${y.map(v => fm(v)).join('; ')}\nHệ số xác định R² bằng:`, r2, [rss / tss, rss, 1 - tss / rss, 1 - rss / sum(y.map(v => v * v))], `RSS = ${rss}, ȳ = ${fm(my)}, TSS = Σ(y − ȳ)² = ${fm(tss)}. R² = 1 − RSS/TSS = 1 − ${rss}/${fm(tss)} = ${fm(r2)}.`); }),
+    () => redo(() => { const x = [1, 2, 3, 4, 5], y = x.map(() => ri(1, 9)), mx = mean(x), my = mean(y), sxy = sum(x.map((v, i) => (v - mx) * (y[i] - my))), sxx = sum(x.map(v => (v - mx) ** 2)), syy = sum(y.map(v => (v - my) ** 2)); if (!sxy || !syy) return; const r = sxy / Math.sqrt(sxx * syy); if (Math.abs(r) > .999) return;
+      return num(`Hệ số tương quan Pearson r giữa x và y là:\nx = ${x.join('; ')}\ny = ${y.join('; ')}`, r, [-r, r * r, sxy / sxx, sxy / (sxx * syy), sxy / 5], `Σ(x − x̄)(y − ȳ) = ${fm(sxy)}, Σ(x − x̄)² = ${fm(sxx)}, Σ(y − ȳ)² = ${fm(syy)}. r = ${fm(sxy)}/√(${fm(sxx)} × ${fm(syy)}) = ${fm(r)}.`); }),
+    () => redo(() => { const x = [ri(1, 2), ri(3, 4)], y = [ri(1, 9), ri(1, 9)], w0 = ri(0, 2), w1 = ri(0, 2), lr = pick([.1, .2, .05]), er = x.map((v, i) => w0 + w1 * v - y[i]), g0 = mean(er), g1 = mean(er.map((v, i) => v * x[i])); if (!g0) return; const v = w0 - lr * g0;
+      return num(`Mô hình ŷ = w₀ + w₁x, hàm mất mát L = (1/2n)Σ(ŷ − y)². Dữ liệu (x; y): (${x[0]}; ${y[0]}) và (${x[1]}; ${y[1]}). Từ w₀ = ${w0}, w₁ = ${w1}, η = ${fm(lr)}, sau một bước batch gradient descent, w₀ bằng:`, v, [w0 + lr * g0, w0 - lr * sum(er), w1 - lr * g1, w0 - 2 * lr * sum(er), w0 - g0], `ŷ − y = ${er.map(k => fm(k)).join('; ')}. ∂L/∂w₀ = trung bình các sai số = ${fm(g0)}. w₀ mới = ${w0} − ${fm(lr)} × ${pr(g0)} = ${fm(v)}.`); }),
+    () => { const sxx = pick([5, 10, 20]), lam = pick([4, 6, 8, 10, 12]), sxy = pick([-30, -18, -12, -3, -2, 2, 3, 12, 18, 30]), z = Math.max(Math.abs(sxy) - lam / 2, 0), v = (Math.sign(sxy) * z) / sxx || 0;
+      return num(`Hồi quy Lasso một biến (x, y đã trừ trung bình), hàm mục tiêu RSS + λ|w₁|. Biết Σxy = ${fm(sxy)}, Σx² = ${sxx}, λ = ${lam}. w₁ bằng:`, v, [sxy / sxx, sxy / (sxx + lam), (sxy - lam) / sxx, Math.sign(sxy) * Math.max(Math.abs(sxy) - lam, 0) / sxx, (sxy + Math.sign(sxy) * lam / 2) / sxx, 0], `Nghiệm soft-thresholding: w₁ = sign(Σxy) · max(|Σxy| − λ/2, 0)/Σx² = ${fm(Math.sign(sxy))} × max(${Math.abs(sxy)} − ${lam / 2}, 0)/${sxx} = ${fm(v)}.`); },
+    () => { const n = pick([11, 21, 26, 31, 41]), p = ri(2, 5), r2 = pick([.6, .7, .75, .8, .85, .9]), v = 1 - (1 - r2) * (n - 1) / (n - p - 1);
+      return num(`Mô hình hồi quy có ${p} biến độc lập (và hệ số chặn), khớp trên ${n} mẫu, đạt R² = ${fm(r2)}. R² hiệu chỉnh bằng:`, v, [r2, 1 - (1 - r2) * (n - 1) / (n - p), 1 - (1 - r2) * n / (n - p), 1 - (1 - r2) * (n - p - 1) / (n - 1), r2 * (n - p - 1) / (n - 1)], `R²adj = 1 − (1 − R²)(n − 1)/(n − p − 1) = 1 − ${fm(1 - r2)} × ${n - 1}/${n - p - 1} = ${fm(v)}.`); }
+  ],
+  P12: [
+    () => { const V = pick([6, 8, 10, 20]), a = ri(0, 5), b = ri(0, 5), o = ri(3, 12), N = a + b + o, m = ri(2, 3), pa = (a + 1) / (N + V), pb = (b + 1) / (N + V), v = pa ** m * pb;
+      return num(`Multinomial naive Bayes, làm trơn Laplace. Trong lớp c tổng cộng có ${N} từ, từ vựng gồm ${V} từ; "giá" xuất hiện ${a} lần, "rẻ" xuất hiện ${b} lần. Văn bản d gồm "giá" ${m} lần và "rẻ" 1 lần. P(d | c) (bỏ qua hệ số tổ hợp) bằng:`, v, [pa * pb, (a / N) ** m * (b / N), ((a + 1) / (N + 1)) ** m * ((b + 1) / (N + 1)), m * pa + pb, pa * pb ** m], `P(giá|c) = ${a + 1}/${N + V} = ${fm(pa, 5)}, P(rẻ|c) = ${b + 1}/${N + V} = ${fm(pb, 5)}. P(d|c) = ${fm(pa, 5)}^${m} × ${fm(pb, 5)} = ${fm(v, 5)}.`, 5); },
+    () => redo(() => { const P = () => pick([.1, .2, .3, .4, .6, .7, .8, .9]), s = pick([.2, .4, .5, .6]), a = P(), b = P(), c = P(), d = P(), x = s * a * (1 - b), y = (1 - s) * c * (1 - d), v = x / (x + y); if (v < .03 || v > .97) return;
+      return num(`Bernoulli naive Bayes: P(rác) = ${fm(s)}. Trong lớp rác P(A = 1) = ${fm(a)}, P(B = 1) = ${fm(b)}; trong lớp thường P(A = 1) = ${fm(c)}, P(B = 1) = ${fm(d)}. Thư có A = 1 và B = 0. P(rác | thư) bằng:`, v, [s * a * b / (s * a * b + (1 - s) * c * d), s * a / (s * a + (1 - s) * c), a * (1 - b) / (a * (1 - b) + c * (1 - d)), 1 - v, x], `Rác: ${fm(s)} × ${fm(a)} × (1 − ${fm(b)}) = ${fm(x, 4)}. Thường: ${fm(1 - s)} × ${fm(c)} × (1 − ${fm(d)}) = ${fm(y, 4)}. Xác suất = ${fm(x, 4)}/${fm(x + y, 4)} = ${fm(v)}.`); }),
+    () => redo(() => { const pri = pick([[.5, .3, .2], [.2, .5, .3], [.6, .3, .1], [.4, .4, .2]]), L = pri.map(() => pick([.02, .05, .1, .2, .3, .4])), s = pri.map((p, i) => p * L[i]), t = sum(s), m = Math.max(...s), i = s.indexOf(m); if (s.filter(v => m - v < .004).length > 1) return; const v = m / t, N = ['A', 'B', 'C'];
+      const o = (k, p) => `Lớp ${N[k]}, xác suất hậu nghiệm ${fm(p)}`, j = (i + 1) % 3, k = (i + 2) % 3;
+      return [`Ba lớp A, B, C có tiên nghiệm ${pri.map(p => fm(p)).join('; ')} và likelihood P(x | lớp) lần lượt ${L.map(p => fm(p)).join('; ')}. Naive Bayes chọn lớp nào, với xác suất hậu nghiệm bao nhiêu?`, [o(i, v), o(j, s[j] / t), o(k, s[k] / t), o(i, m)], `Điểm số P(lớp)·P(x|lớp): ${s.map((q, h) => `${N[h]} = ${fm(q, 4)}`).join(', ')}. Tổng = ${fm(t, 4)}. Lớp ${N[i]} lớn nhất: ${fm(m, 4)}/${fm(t, 4)} = ${fm(v)}.`]; }),
+    () => redo(() => { const x = [ri(1, 9), ri(1, 9), ri(1, 9), ri(1, 9), ri(1, 9)], m = mean(x), ss = sum(x.map(v => (v - m) ** 2)), v = ss / 5; if (!ss) return;
+      return num(`Gaussian naive Bayes: các giá trị của một đặc trưng trong lớp c là ${x.join('; ')}. Ước lượng hợp lý cực đại (MLE) của phương sai σ² là:`, v, [ss / 4, ss, Math.sqrt(v), m, sum(x.map(k => Math.abs(k - m))) / 5], `μ = ${fm(m)}. MLE chia cho n: σ² = Σ(x − μ)²/n = ${fm(ss)}/5 = ${fm(v)}.`); }),
+    () => { const p = pick([.2, .3, .4, .5, .6]), a = pick([.1, .2, .5, .8]), b = pick([.05, .25, .4, .7]), v = Math.log(p) + Math.log(a) + Math.log(b);
+      return num(`Naive Bayes tính trong miền log (logarit tự nhiên) để tránh tràn số dưới. Với P(c) = ${fm(p)}, P(x₁ | c) = ${fm(a)}, P(x₂ | c) = ${fm(b)}, điểm số log P(c) + Σ log P(xᵢ | c) bằng:`, v, [-v, p * a * b, v / Math.LN10, Math.log(a) + Math.log(b), Math.log(p + a + b)], `ln ${fm(p)} + ln ${fm(a)} + ln ${fm(b)} = ${fm(Math.log(p))} ${sg(Math.log(a))} ${sg(Math.log(b))} = ${fm(v)}.`); }
+  ],
+  P13: [
+    () => redo(() => { const R1 = pick([10, 20, 50]), R2 = pick([100, 200, 1000]), l1 = ri(0, 20), l2 = ri(0, 5) * 100, a = [l1 + ri(0, 10) * R1 / 10, l2 + ri(0, 10) * R2 / 10], b = [l1 + ri(0, 10) * R1 / 10, l2 + ri(0, 10) * R2 / 10], d1 = (a[0] - b[0]) / R1, d2 = (a[1] - b[1]) / R2; if (!d1 || !d2) return; const v = Math.hypot(d1, d2);
+      return num(`Đặc trưng 1 có min = ${l1}, max = ${l1 + R1}; đặc trưng 2 có min = ${l2}, max = ${l2 + R2}. Chuẩn hóa min-max về [0; 1] rồi tính khoảng cách Euclid giữa a = (${a.join('; ')}) và b = (${b.join('; ')}):`, v, [Math.hypot(a[0] - b[0], a[1] - b[1]), Math.abs(d1) + Math.abs(d2), d1 * d1 + d2 * d2, Math.max(Math.abs(d1), Math.abs(d2))], `Sau chuẩn hóa, hiệu từng chiều là (${a[0]} − ${b[0]})/${R1} = ${fm(d1)} và (${a[1]} − ${b[1]})/${R2} = ${fm(d2)}. d = √(${pr(d1)}² + ${pr(d2)}²) = ${fm(v)}.`); }),
+    () => redo(() => { const d = shuffle([1, 2, 4, 5, 8]).slice(0, 3).sort((a, b) => a - b), y = [ri(2, 20), ri(2, 20), ri(2, 20)], W = sum(d.map(k => 1 / k)), S = sum(y.map((k, i) => k / d[i])), v = S / W; if (Math.abs(v - mean(y)) < .01) return;
+      return num(`kNN hồi quy có trọng số w = 1/d, k = 3. Ba láng giềng có khoảng cách ${d.join('; ')} và giá trị y lần lượt ${y.join('; ')}. Giá trị dự đoán là:`, v, [mean(y), S, S / 3, sum(y.map((k, i) => k * d[i])) / sum(d), y[0]], `Σ(y/d) = ${fm(S)}, Σ(1/d) = ${fm(W)}. ŷ = ${fm(S)}/${fm(W)} = ${fm(v)}.`); }),
+    () => redo(() => { const a = [ri(0, 4), ri(0, 4), ri(0, 4)], b = [ri(0, 4), ri(0, 4), ri(0, 4)], dot = sum(a.map((k, i) => k * b[i])), na = Math.hypot(...a), nb = Math.hypot(...b); if (!na || !nb || !dot) return; const v = dot / (na * nb); if (v > .999) return;
+      return num(`Độ tương đồng cosine giữa a = (${a.join('; ')}) và b = (${b.join('; ')}) là:`, v, [1 - v, dot, dot / (na * na * nb * nb), dot / (na + nb), Math.hypot(...a.map((k, i) => k - b[i]))], `a·b = ${dot}, ‖a‖ = ${fm(na)}, ‖b‖ = ${fm(nb)}. cos = ${dot}/(${fm(na)} × ${fm(nb)}) = ${fm(v)}.`); }),
+    () => redo(() => { const x = shuffle([...Array(16)].map((_, i) => i + 1)).slice(0, 6).sort((a, b) => a - b), c = x.map(() => pick(['+', '−']));
+      const nn = x.map((v, i) => { const s = x.map((u, j) => [Math.abs(u - v), j]).filter(q => q[1] !== i).sort((p, q) => p[0] - q[0]); return s[0][0] === s[1][0] ? -1 : s[0][1]; }); if (nn.includes(-1) || new Set(c).size < 2) return;
+      const bad = x.filter((_, i) => c[nn[i]] !== c[i]), e = bad.length, o = k => `${k}/6`;
+      return [`Đánh giá 1-NN bằng leave-one-out trên dữ liệu một chiều (x: nhãn):\n${x.map((v, i) => `${v}: ${c[i]}`).join('  ')}\nTỉ lệ lỗi là:`, [o(e), ...shuffle([0, 1, 2, 3, 4, 5, 6].filter(k => k !== e)).slice(0, 3).map(o)], `Láng giềng gần nhất (không tính chính nó): ${x.map((v, i) => `${v}→${x[nn[i]]}`).join(', ')}. Điểm bị phân sai: ${e ? bad.join(', ') : 'không có'}. Lỗi = ${e}/6. (Với 1-NN, lỗi trên tập train luôn bằng 0 khi không có điểm trùng, nên phải dùng leave-one-out.)`]; }),
+    () => redo(() => { const a = [ri(0, 6), ri(0, 6)], b = [ri(0, 6), ri(0, 6)], d = a.map((k, i) => Math.abs(k - b[i])); if (!d[0] || !d[1]) return; const s = d[0] ** 3 + d[1] ** 3, v = Math.cbrt(s);
+      return num(`Khoảng cách Minkowski bậc p = 3 giữa a = (${a.join('; ')}) và b = (${b.join('; ')}) là:`, v, [d[0] + d[1], Math.hypot(...d), Math.max(...d), s, Math.sqrt(s)], `d = (${d[0]}³ + ${d[1]}³)^(1/3) = ${s}^(1/3) = ${fm(v)}.`); })
+  ],
+  P14: [
+    () => redo(() => { const a = ri(0, 5), b = ri(0, 5), c = ri(0, 5), d = ri(0, 5), l = a + b, r = c + d, n = l + r; if (!l || !r || l === r) return; const g = H(a + c, b + d) - l / n * H(a, b) - r / n * H(c, d), si = H(l, r), v = g / si; if (g < .05) return;
+      return num(`C4.5: thuộc tính A chia tập S thành nhánh 1 (${a}+, ${b}−) và nhánh 2 (${c}+, ${d}−). Gain Ratio của A là:`, v, [g, si, g * si, g / H(a + c, b + d), si - g], `Gain = ${fm(g)}. SplitInfo = H(${l}, ${r}) = ${fm(si)}. Gain Ratio = Gain/SplitInfo = ${fm(v)}.`); }),
+    () => redo(() => { const a = ri(0, 6), b = ri(1, 6), c = ri(1, 6), d = ri(0, 6), l = a + b, r = c + d, n = l + r, x = G(a, b), y = G(c, d), v = l / n * x + r / n * y; if (l === r || !v) return;
+      return num(`CART chia một nút thành nhánh trái (${a}+, ${b}−) và nhánh phải (${c}+, ${d}−). Chỉ số Gini của phép chia (trung bình có trọng số) là:`, v, [(x + y) / 2, x + y, G(a + c, b + d), G(a + c, b + d) - v, r / n * x + l / n * y], `Gini trái = ${fm(x)}, Gini phải = ${fm(y)}. Gini chia = ${l}/${n} × ${fm(x)} + ${r}/${n} × ${fm(y)} = ${fm(v)}.`); }),
+    () => redo(() => { const L = [ri(1, 6), ri(1, 6)], R = [ri(7, 14), ri(7, 14), ri(7, 14)], all = [...L, ...R], mse = a => { const m = mean(a); return sum(a.map(k => (k - m) ** 2)) / a.length; }, p = mse(all), ch = .4 * mse(L) + .6 * mse(R), v = p - ch;
+      return num(`Cây hồi quy: nút cha có các giá trị y = ${all.join('; ')}. Phép chia đưa {${L.join('; ')}} sang trái và {${R.join('; ')}} sang phải. Mức giảm MSE của phép chia là:`, v, [p, ch, p - (mse(L) + mse(R)) / 2, p - mse(L) - mse(R), 5 * v], `MSE cha = ${fm(p)}, MSE trái = ${fm(mse(L))}, MSE phải = ${fm(mse(R))}. Giảm = ${fm(p)} − (2/5 × ${fm(mse(L))} + 3/5 × ${fm(mse(R))}) = ${fm(v)}.`); }),
+    () => { const N = pick([50, 100, 200]), k = ri(3, 6), leaf = ri(2, 8), diff = ri(3, 20), node = leaf + diff, v = diff / (N * (k - 1));
+      return num(`Cắt tỉa cost-complexity: tập train có ${N} mẫu. Cây con tại nút t có ${k} lá và phân sai tổng cộng ${leaf} mẫu; nếu thu t thành một lá thì phân sai ${node} mẫu. Giá trị α hiệu dụng của nút t là:`, v, [diff / N, diff / (N * k), node / (N * (k - 1)), diff / (k - 1), (node + leaf) / (N * (k - 1))], `α = (R(t) − R(Tₜ))/(|Tₜ| − 1) = (${node}/${N} − ${leaf}/${N})/(${k} − 1) = ${fm(v)}.`); },
+    () => redo(() => { const x = shuffle([...Array(20)].map((_, i) => i + 1)).slice(0, 6).sort((a, b) => a - b), c = x.map(() => pick(['+', '−'])), cnt = a => [a.filter(k => k === '+').length, a.filter(k => k === '−').length];
+      const ts = [1, 2, 3, 4, 5].map(i => ({ t: (x[i - 1] + x[i]) / 2, g: i / 6 * G(...cnt(c.slice(0, i))) + (6 - i) / 6 * G(...cnt(c.slice(i))) })), s = ts.slice().sort((a, b) => a.g - b.g); if (new Set(c).size < 2 || s[1].g - s[0].g < .01) return; const o = q => `x ≤ ${fm(q.t)}`;
+      return [`Thuộc tính liên tục x với nhãn:\n${x.map((v, i) => `${v}: ${c[i]}`).join('  ')}\nNgưỡng chia nào cho Gini có trọng số nhỏ nhất?`, [o(s[0]), ...shuffle(s.slice(1)).slice(0, 3).map(o)], `Gini có trọng số theo từng ngưỡng: ${ts.map(q => `${fm(q.t)} → ${fm(q.g)}`).join(', ')}. Nhỏ nhất tại ${fm(s[0].t)}.`]; })
+  ],
+  P15: [
+    () => redo(() => { const p = [ri(-2, 3), ri(-2, 3)], q = [ri(-2, 3), ri(-2, 3)], r = [ri(-2, 3), ri(-2, 3)], a = pick([.5, 1, 2]), b = pick([.5, 1]), X = [p, q, r], al = [a, b, a + b], y = [1, 1, -1], w = [0, 1].map(j => sum(X.map((x, i) => al[i] * y[i] * x[j]))), n = [0, 1].map(j => sum(X.map((x, i) => al[i] * x[j]))), u = [0, 1].map(j => sum(X.map((x, i) => y[i] * x[j])));
+      const o = v => `(${fm(v[0])}; ${fm(v[1])})`, opts = [o(w), o(w.map(k => -k)), o(n), o(u)]; if (new Set(opts).size < 4) return;
+      return [`Cho ba vector hỗ trợ SVM cùng hệ số đối ngẫu α (số liệu giả định): x₁ = ${o(p)}, y = +1, α = ${fm(a)}; x₂ = ${o(q)}, y = +1, α = ${fm(b)}; x₃ = ${o(r)}, y = −1, α = ${fm(a + b)}. Vector w bằng:`, opts, `w = Σαᵢyᵢxᵢ = ${fm(a)}·${o(p)} + ${fm(b)}·${o(q)} − ${fm(a + b)}·${o(r)} = ${o(w)}.`]; }),
+    () => redo(() => { const a = [ri(-2, 3), ri(-2, 3)], b = [ri(-2, 3), ri(-2, 3)], d = pick([2, 3]), c = pick([1, 2]), t = a[0] * b[0] + a[1] * b[1], v = (t + c) ** d; if (!t) return;
+      return num(`Kernel đa thức K(x, z) = (x·z + ${c})^${d}. Với x = (${a.map(k => fm(k)).join('; ')}), z = (${b.map(k => fm(k)).join('; ')}), K bằng:`, v, [t ** d, t ** d + c, (t + c) * d, t + c, (a[0] * b[0]) ** d + (a[1] * b[1]) ** d + c], `x·z = ${fm(t)}. K = (${fm(t)} + ${c})^${d} = ${fm(v)}.`); }),
+    () => redo(() => { const a = [ri(0, 3), ri(0, 3)], b = [ri(0, 3), ri(0, 3)], g = pick([.1, .2, .25, .5]), q = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2, v = Math.exp(-g * q); if (q < 2 || g * q > 5) return;
+      return num(`Kernel RBF K(x, z) = exp(−γ‖x − z‖²), γ = ${fm(g)}. Với x = (${a.join('; ')}), z = (${b.join('; ')}), K xấp xỉ:`, v, [Math.exp(-g * Math.sqrt(q)), Math.exp(-q), 1 - v, g * q, Math.exp(-q / g)], `‖x − z‖² = ${q}. K = exp(−${fm(g)} × ${q}) = exp(−${fm(g * q)}) = ${fm(v, 4)}.`, 4); }),
+    () => redo(() => { const w = [pick([-2, -1, 1, 2]), pick([-2, -1, 1, 2])], C = pick([.5, 1, 2, 10]), yf = [pick([1.5, 2, 3]), pick([.2, .4, .6, .8]), pick([-1, -.5, -.2]), 1], xi = yf.map(k => Math.max(0, 1 - k)), S = sum(xi), q = w[0] ** 2 + w[1] ** 2, v = q / 2 + C * S;
+      return num(`SVM lề mềm có hàm mục tiêu ½‖w‖² + CΣξᵢ, với w = (${w.map(k => fm(k)).join('; ')}), C = ${fm(C)}. Bốn mẫu có y·f(x) = ${shuffle(yf).map(k => fm(k)).join('; ')}. Giá trị hàm mục tiêu là:`, v, [q + C * S, q / 2 + S, q / 2 + C * sum(yf.map(k => Math.abs(1 - k))), C * q / 2 + S, Math.sqrt(q) / 2 + C * S], `ξ = max(0, 1 − y·f(x)); Σξ = ${fm(S)}. ½‖w‖² = ${fm(q / 2)}. Tổng = ${fm(q / 2)} + ${fm(C)} × ${fm(S)} = ${fm(v)}.`); }),
+    () => redo(() => { const p = [ri(-1, 2), ri(-1, 2)], q = [ri(-1, 2), ri(-1, 2)], z = [ri(-1, 2), ri(-1, 2)], al = pick([.25, .5, 1]), b = pick([-2, -1, 1, 2]), k = u => (u[0] * z[0] + u[1] * z[1]) ** 2, k1 = k(p), k2 = k(q), v = al * k1 - al * k2 + b; if (k1 === k2 || !v) return; const o = u => `(${u.map(s => fm(s)).join('; ')})`;
+      return num(`SVM kernel K(u, z) = (u·z)² (số liệu giả định) có hai vector hỗ trợ: x₁ = ${o(p)} (y = +1) và x₂ = ${o(q)} (y = −1), cùng α = ${fm(al)}, b = ${fm(b)}. Giá trị f(z) tại z = ${o(z)} là:`, v, [v - b, al * k1 + al * k2 + b, k1 - k2 + b, -v, v - 2 * b], `K(x₁, z) = ${k1}, K(x₂, z) = ${k2}. f(z) = Σαᵢyᵢ K(xᵢ, z) + b = ${fm(al)} × (${k1} − ${k2}) ${sg(b)} = ${fm(v)}.`); })
+  ],
+  P16: [
+    () => redo(() => { const z = [ri(-1, 3), ri(-1, 3), ri(-1, 3)], i = ri(0, 2), ex = z.map(Math.exp), S = sum(ex), v = ex[i] / S; if (new Set(z).size < 2) return;
+      return num(`Lớp đầu ra có logit z = (${z.map(k => fm(k)).join('; ')}). Sau softmax, xác suất của lớp thứ ${i + 1} là:`, v, [sig(z[i]), ex[(i + 1) % 3] / S, ex[(i + 2) % 3] / S, z[i] / (sum(z) || 1), 1 - v].filter(k => k >= 0 && k <= 1), `p = e^(zᵢ)/Σe^(zⱼ) = ${fm(ex[i])}/(${ex.map(k => fm(k)).join(' + ')}) = ${fm(v)}.`); }),
+    () => { const y = pick([0, 1]), p = pick([.1, .2, .3, .4, .6, .7, .8, .9]), q = y ? p : 1 - p, v = -Math.log(q);
+      return num(`Binary cross-entropy (logarit tự nhiên): nhãn y = ${y}, mạng dự đoán p = P(y = 1) = ${fm(p)}. Giá trị mất mát của mẫu này là:`, v, [-Math.log(1 - q), -Math.log10(q), 1 - q, (y - p) ** 2, q], `L = −[y ln p + (1 − y) ln(1 − p)] = −ln ${fm(q)} = ${fm(v)}.`); },
+    () => { const c = pick([1, 3, 16, 32]), f = pick([8, 16, 32, 64]), k = pick([3, 5, 7]), v = (k * k * c + 1) * f;
+      return num(`Lớp tích chập nhận đầu vào ${c} kênh, dùng ${f} bộ lọc ${k} × ${k}, có bias. Số tham số của lớp là:`, v, [k * k * c * f, k * k * f + f, (k * k + 1) * c * f, k * k * c * f + c, (k * c + 1) * f], `Mỗi bộ lọc có ${k} × ${k} × ${c} trọng số và 1 bias. Tổng = (${k * k * c} + 1) × ${f} = ${v}.`); },
+    () => redo(() => { const X = [0, 1, 2].map(() => [ri(0, 3), ri(0, 3), ri(0, 3)]), K = [[pick([1, -1, 2]), pick([0, 1, -1])], [pick([0, 1, -1]), pick([1, -1, -2])]], i = ri(0, 1), j = ri(0, 1), conv = (i, j) => sum([0, 1].flatMap(a => [0, 1].map(b => X[i + a][j + b] * K[a][b]))), v = conv(i, j);
+      const m = a => a.map(r => '[' + r.map(k => fm(k)).join('  ') + ']').join('\n');
+      return num(`Tích chập kiểu CNN (không lật bộ lọc), stride 1, không padding, sau đó qua ReLU.\nĐầu vào:\n${m(X)}\nBộ lọc:\n${m(K)}\nPhần tử ở hàng ${i + 1}, cột ${j + 1} của đầu ra là:`, Math.max(0, v), [v, Math.abs(v) + 1, Math.max(0, conv(1 - i, j)), Math.max(0, conv(i, 1 - j)), Math.max(0, conv(1 - i, 1 - j))], `Nhân từng phần tử của cửa sổ 2 × 2 với bộ lọc rồi cộng: ${fm(v)}. ReLU(${fm(v)}) = ${fm(Math.max(0, v))}.`); }),
+    () => redo(() => { const x = ri(1, 3), w1 = pick([1, 2, .5]), w2 = pick([-2, -1, 2, 3]), y = ri(-3, 6), h = Math.max(0, w1 * x), o = w2 * h, e = o - y, v = e * w2 * x; if (!e) return;
+      return num(`Mạng: h = ReLU(w₁x), ŷ = w₂h, L = ½(ŷ − y)². Với x = ${x}, w₁ = ${fm(w1)}, w₂ = ${fm(w2)}, y = ${fm(y)}, đạo hàm ∂L/∂w₁ bằng:`, v, [e * h, e * w2, e * x, -v, e * w1 * x], `h = ${fm(h)}, ŷ = ${fm(o)}. ∂L/∂w₁ = (ŷ − y) · w₂ · x = ${pr(e)} × ${pr(w2)} × ${x} = ${fm(v)} (ReLU có đạo hàm 1 vì w₁x > 0).`); })
+  ],
+  P17: [
+    () => redo(() => { const c = [[ri(0, 3), ri(0, 3)], [ri(5, 8), ri(5, 8)]], P = [...Array(5)].map(() => [ri(0, 8), ri(0, 8)]), d = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (P.some(p => d(p, c[0]) === d(p, c[1]))) return; const A = P.filter(p => d(p, c[0]) < d(p, c[1])), B = P.filter(p => d(p, c[0]) > d(p, c[1])); if (A.length < 2 || B.length < 2) return;
+      const cen = S => [mean(S.map(p => p[0])), mean(S.map(p => p[1]))], o = p => `(${fm(p[0], 2)}; ${fm(p[1], 2)})`, m = cen(A), all = cen(P), opts = [o(m), o(cen(B)), o(all), o([sum(A.map(p => p[0])) / (A.length + 1), sum(A.map(p => p[1])) / (A.length + 1)])]; if (new Set(opts).size < 4) return;
+      return [`k-means 2 chiều, k = 2, khoảng cách Euclid. Dữ liệu: ${P.map(o).join(', ')}. Tâm ban đầu c₁ = ${o(c[0])}, c₂ = ${o(c[1])}. Sau một vòng lặp, tâm c₁ mới là (làm tròn 2 chữ số):`, opts, `Các điểm gần c₁ hơn: ${A.map(o).join(', ')}. Trung bình theo từng chiều: ${o(m)}.`]; }),
+    () => redo(() => { const M = [0, 1].map(() => [ri(0, 8), ri(0, 8), ri(0, 8)]), s = M.map(sum), n = sum(s); if (s.some(k => k < 4)) return; const mx = M.map(r => Math.max(...r)), v = sum(mx) / n;
+      return num(`Đánh giá phân cụm bằng nhãn thật (3 lớp). Cụm 1 có số mẫu theo lớp: ${M[0].join('; ')}. Cụm 2: ${M[1].join('; ')}. Purity bằng:`, v, [(mx[0] / s[0] + mx[1] / s[1]) / 2, 1 - v, Math.max(...mx) / n, sum([0, 1, 2].map(j => Math.max(M[0][j], M[1][j]))) / n, mx[0] / s[0]], `Purity = (1/n)·Σ max mỗi cụm = (${mx[0]} + ${mx[1]})/${n} = ${fm(v)}.`); }),
+    () => redo(() => { const U = [1, 2, 3, 4, 5].map(() => pick(['a', 'b'])), V = [1, 2, 3, 4, 5].map(() => pick([1, 2])); let ss = 0, dd = 0, tu = 0; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) { const a = U[i] === U[j], b = V[i] === V[j]; if (a && b) ss++; if (!a && !b) dd++; if (a) tu++; } const v = (ss + dd) / 10; if (new Set(U).size < 2 || new Set(V).size < 2) return;
+      return num(`Năm điểm có nhãn thật ${U.join('; ')} và được gán cụm ${V.join('; ')} (theo cùng thứ tự). Rand Index bằng:`, v, [ss / 10, dd / 10, 1 - v, U.filter((u, i) => (u === 'a') === (V[i] === 1)).length / 5, ss / (tu || 1)], `Trong 10 cặp điểm: ${ss} cặp cùng lớp và cùng cụm, ${dd} cặp khác lớp và khác cụm. RI = (${ss} + ${dd})/10 = ${fm(v)}.`); }),
+    () => redo(() => { const m1 = ri(0, 3), m2 = m1 + ri(2, 4), x = ri(m1, m2), s = pick([1, 2]), p = pick([.2, .3, .5, .6, .7]), a = p * Math.exp(-((x - m1) ** 2) / (2 * s * s)), b = (1 - p) * Math.exp(-((x - m2) ** 2) / (2 * s * s)), v = a / (a + b);
+      return num(`GMM một chiều có hai thành phần cùng σ = ${s}: π₁ = ${fm(p)}, μ₁ = ${m1}; π₂ = ${fm(1 - p)}, μ₂ = ${m2}. Ở bước E, trách nhiệm (responsibility) của thành phần 1 với điểm x = ${x} là:`, v, [1 - v, p, a, Math.exp(-((x - m1) ** 2) / (2 * s * s)), Math.abs(x - m2) / (m2 - m1)], `π₁·e^(−(x−μ₁)²/2σ²) = ${fm(a, 4)}, π₂·e^(−(x−μ₂)²/2σ²) = ${fm(b, 4)} (hệ số chuẩn hóa giống nhau nên triệt tiêu). γ₁ = ${fm(a, 4)}/${fm(a + b, 4)} = ${fm(v)}.`); }),
+    () => redo(() => { const p = shuffle([...Array(25)].map((_, i) => i + 1)).slice(0, 4).sort((a, b) => a - b); let C = p.map(x => [x]); const H_ = [], link = (a, b) => Math.max(...a.flatMap(x => b.map(y => Math.abs(x - y))));
+      while (C.length > 1) { const L = []; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) L.push([link(C[i], C[j]), i, j]); L.sort((a, b) => a[0] - b[0]); if (L.length > 1 && L[0][0] === L[1][0]) return; const [h, i, j] = L[0]; H_.push([h, C[i].concat(C[j])]); C = C.filter((_, k) => k !== i && k !== j).concat([C[i].concat(C[j])]); }
+      const v = H_[2][0], gaps = [p[1] - p[0], p[2] - p[1], p[3] - p[2]];
+      return num(`Phân cụm phân cấp gộp (agglomerative) với complete linkage trên dữ liệu một chiều: ${p.join('; ')}. Lần gộp cuối cùng diễn ra ở độ cao (khoảng cách) nào?`, v, [Math.max(...gaps), H_[1][0], H_[0][0], mean(p), v - gaps[0]].filter(k => k > 0), `${H_.map((h, i) => `Lần ${i + 1}: tạo {${h[1].slice().sort((a, b) => a - b).join('; ')}} ở độ cao ${h[0]}`).join('. ')}. Với complete linkage, lần gộp cuối bằng khoảng cách lớn nhất giữa hai cụm còn lại.`); })
+  ]
+};
+for (const g in MORE) THEORY[g].push(...MORE[g]);
+for (const g in EXTRA) DRILL[g].push(...EXTRA[g]);
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), L = 'ABCD', KEY = 'hocmay20-v1';
+const ALL = Object.keys(GROUPS), pool = g => (THEORY[g] || DRILL[g]).map((_, i) => `${g}.${i}`);
+let D = { stat: {}, wrong: {}, seen: {} }, S = null, only = true, armed = false;
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.D) { D = { ...D, ...d.D }; S = d.S || null; } } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ D, S })); } catch {} };
+window.claude?.hot?.snapshot?.(() => ({ D, S }));
+
+const make = id => { const [g, i] = id.split('.'), [q, o, e] = THEORY[g] ? THEORY[g][i] : DRILL[g][i](), opts = shuffle(o); D.seen[id] = (D.seen[id] || 0) + 1; return { id, g, q, opts, ans: opts.indexOf(o[0]), e }; };
+const least = (g, n) => shuffle(pool(g)).sort((a, b) => (D.seen[a] || 0) - (D.seen[b] || 0)).slice(0, n);
+const rate = g => { const s = D.stat[g]; return s && s.length ? sum(s) / s.length : null; };
+function record(k) { const q = S.qs[k], ok = S.picks[k] === q.ans, s = D.stat[q.g] = D.stat[q.g] || []; s.push(ok ? 1 : 0); if (s.length > 10) s.shift();
+  if (!ok) D.wrong[q.id] = 2; else if (D.wrong[q.id] && --D.wrong[q.id] <= 0) delete D.wrong[q.id]; }
+
+function begin(mode, ids, name, groups) { S = { view: 'run', mode, name, groups, qs: ids.map(make), picks: ids.map(() => null), i: 0, t0: Date.now(), lim: mode === 'exam' ? +$('limit').value : 0 }; armed = false; show(); scrollTo(0, 0); }
+const exam = () => begin('exam', ALL.map(g => least(g, 1)[0]), 'Đề thử 20 câu');
+const drillIds = gs => { const n = Math.max(1, Math.ceil(10 / gs.length)); const ids = gs.flatMap(g => { const a = least(g, n); while (DRILL[g] && a.length < n) a.push(pick(pool(g))); return a; }); return shuffle(ids).slice(0, 10); };
+const drill = (gs, name) => begin('drill', drillIds(gs), name, gs);
+function finish() { if (!S || S.view !== 'run') return; if (S.mode === 'exam') S.qs.forEach((_, k) => record(k)); S.view = 'done'; S.t1 = Date.now(); only = true; show(); scrollTo(0, 0); }
+
+function home() {
+  $('board').innerHTML = ALL.map(g => { const r = rate(g), s = D.stat[g]; return `<button data-g="${g}" class="${r === null ? '' : r >= .8 ? 'hi' : r >= .5 ? 'mid' : 'lo'}"><b>${g}</b><span>${esc(GROUPS[g])}</span><small>${r === null ? 'Chưa làm' : `Đúng ${sum(s)}/${s.length}`}</small></button>`; }).join('');
+  const n = Object.keys(D.wrong).length; $('bWrong').textContent = `Ôn câu sai (${n})`; $('bWrong').disabled = !n; $('bWeak').disabled = !ALL.some(g => rate(g) !== null && rate(g) < .8); $('bResume').hidden = !(S && S.view === 'run');
+}
+function run() {
+  const k = S.i, q = S.qs[k], p = S.picks[k], open = S.mode === 'drill' && p !== null, last = k === S.qs.length - 1;
+  $('where').textContent = `${S.name}, câu ${k + 1}/${S.qs.length}`; $('grp').textContent = `${q.g}. ${GROUPS[q.g]}`; $('q').textContent = q.q;
+  $('nums').innerHTML = S.qs.map((x, j) => { const a = S.picks[j], c = a === null ? '' : S.mode === 'exam' ? 'did' : a === x.ans ? 'ok' : 'no'; return `<button data-j="${j}" class="${c}${j === k ? ' on' : ''}" aria-label="Câu ${j + 1}${a === null ? ', chưa làm' : ', đã làm'}">${j + 1}</button>`; }).join('');
+  $('opts').innerHTML = q.opts.map((o, j) => { const c = open ? (j === q.ans ? 'ok' : j === p ? 'no' : '') : j === p ? 'sel' : ''; return `<button data-o="${j}" class="${c}" ${open ? 'disabled' : ''} aria-pressed="${j === p}"><b>${L[j]}.</b><span>${esc(o)}</span>${open && j === q.ans ? '<em class="g">Đáp án đúng</em>' : open && j === p ? '<em class="r">Bạn chọn</em>' : ''}</button>`; }).join('');
+  $('ex').innerHTML = open ? `<div class="ex"><b class="${p === q.ans ? 'g">Đúng. ' : 'r">Chưa đúng. '}</b>${esc(q.e)}</div>` : '';
+  $('bPrev').disabled = !k; $('bNext').hidden = last; const left = S.picks.filter(x => x === null).length; const sb = $('bSubmit'); sb.hidden = S.mode === 'drill' && !(last && open) && left > 0;
+  sb.textContent = S.mode === 'drill' ? 'Xem kết quả' : armed && left ? `Còn ${left} câu chưa làm, vẫn nộp` : 'Nộp bài'; sb.className = last ? 'main' : ''; tick();
+}
+function tick() { if (!S || S.view !== 'run' || S.mode !== 'exam') { $('clock').textContent = ''; return; } let s = Math.floor((Date.now() - S.t0) / 1000); if (S.lim) { s = S.lim * 60 - s; if (s <= 0) return finish(); } $('clock').textContent = (S.lim ? 'Còn ' : '') + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function done() {
+  const n = S.qs.length, ok = S.qs.filter((q, k) => S.picks[k] === q.ans).length, m = Math.max(1, Math.round((S.t1 - S.t0) / 60000)), bad = [...new Set(S.qs.filter((q, k) => S.picks[k] !== q.ans).map(q => q.g))];
+  $('dTitle').textContent = S.name; $('score').textContent = S.mode === 'exam' ? fm(ok / n * 10, 1) : `${ok}/${n}`;
+  $('dSum').textContent = (S.mode === 'exam' ? `Điểm trên thang 10. Đúng ${ok}/${n} câu trong ${m} phút. ` : '') + (bad.length ? `Cần xem lại: ${bad.join(', ')}.` : 'Không sai câu nào.');
+  $('bFix').hidden = !bad.length; $('bOnly').textContent = only ? 'Hiện tất cả câu' : 'Chỉ hiện câu sai'; $('bOnly').setAttribute('aria-pressed', only);
+  $('rev').innerHTML = S.qs.map((q, k) => { const p = S.picks[k], g = p === q.ans; if (only && g) return ''; return `<article><div class="mute">Câu ${k + 1}. ${q.g} ${esc(GROUPS[q.g])}</div><div class="qq">${esc(q.q)}</div>${g ? '' : `<p class="r">Bạn chọn: ${p === null ? 'bỏ trống' : esc(L[p] + '. ' + q.opts[p])}</p>`}<p class="g">Đáp án: ${esc(L[q.ans] + '. ' + q.opts[q.ans])}</p><div class="ex">${esc(q.e)}</div></article>`; }).join('') || '<p>Không có câu sai để xem lại.</p>';
+}
+let atHome = !(S && S.view === 'done');
+function show() { atHome = false; draw(); }
+function draw() { const v = atHome || !S ? 'home' : S.view; for (const x of ['home', 'run', 'done']) $(x).hidden = x !== v; ({ home, run, done })[v](); save(); }
+const goHome = () => { atHome = true; if (S && S.view === 'done') S = null; draw(); scrollTo(0, 0); };
+const choose = j => { if (!S || S.view !== 'run' || atHome || j >= S.qs[S.i].opts.length) return; if (S.mode === 'drill') { if (S.picks[S.i] !== null) return; S.picks[S.i] = j; record(S.i); } else S.picks[S.i] = S.picks[S.i] === j ? null : j; armed = false; draw(); };
+const go = j => { if (j >= 0 && j < S.qs.length) { S.i = j; draw(); } };
+
+$('bExam').onclick = exam; $('bResume').onclick = show; $('bQuit').onclick = $('bHome').onclick = goHome;
+$('bWrong').onclick = () => begin('drill', shuffle(Object.keys(D.wrong).filter(id => pool(id.split('.')[0]).includes(id))).slice(0, 10), 'Ôn câu sai', null);
+$('bWeak').onclick = () => drill(ALL.filter(g => rate(g) !== null && rate(g) < .8).sort((a, b) => rate(a) - rate(b)).slice(0, 5), 'Luyện nhóm yếu');
+$('board').onclick = e => { const b = e.target.closest('[data-g]'); if (b) drill([b.dataset.g], `Luyện ${b.dataset.g}`); };
+$('nums').onclick = e => { const b = e.target.closest('[data-j]'); if (b) go(+b.dataset.j); };
+$('opts').onclick = e => { const b = e.target.closest('[data-o]'); if (b) choose(+b.dataset.o); };
+$('bPrev').onclick = () => go(S.i - 1); $('bNext').onclick = () => go(S.i + 1);
+$('bSubmit').onclick = () => { if (S.mode === 'exam' && !armed && S.picks.includes(null)) { armed = true; return run(); } finish(); };
+$('bAgain').onclick = () => S.mode === 'exam' ? exam() : S.groups ? drill(S.groups, S.name) : Object.keys(D.wrong).length ? $('bWrong').onclick() : goHome();
+$('bFix').onclick = () => drill([...new Set(S.qs.filter((q, k) => S.picks[k] !== q.ans).map(q => q.g))].slice(0, 10), 'Luyện nhóm vừa sai');
+$('bOnly').onclick = () => { only = !only; done(); };
+let wipe = false; $('bReset').onclick = () => { if (!wipe) { wipe = true; $('bReset').textContent = 'Bấm lần nữa để xóa hết'; return; } wipe = false; $('bReset').textContent = 'Xóa kết quả đã lưu'; D = { stat: {}, wrong: {}, seen: {} }; S = null; atHome = true; draw(); };
+addEventListener('keydown', e => { if (atHome || !S || S.view !== 'run' || e.ctrlKey || e.metaKey || e.altKey) return; const j = '1234'.indexOf(e.key), a = 'abcd'.indexOf(e.key.toLowerCase()); if (e.key.length === 1 && (j >= 0 || a >= 0)) choose(j >= 0 ? j : a); else if (e.key === 'ArrowRight') go(S.i + 1); else if (e.key === 'ArrowLeft') go(S.i - 1); });
+setInterval(() => { if (!atHome) tick(); }, 1000);
+const boot = d => { if (d && d.D) { D = d.D; S = d.S; } atHome = !S; draw(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+}
+</script></body></html>
